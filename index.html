@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跨越丝路分层习题生成器 · 4B</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --text: #1a1714;
+  --muted: #7a7570;
+  --border: #e2ded8;
+  --t1: #d4622a; --t1l: #fdf0ea; --t1m: #f5a07a;
+  --t2: #2a6fd4; --t2l: #eaf0fd; --t2m: #7aaaf5;
+  --t3: #1f8c5a; --t3l: #e8f7f0; --t3m: #6fcba0;
+  --correct: #1f8c5a; --correctbg: #e8f7f0;
+  --wrong: #c0392b; --wrongbg: #fdecea;
+  --gold: #c9a227;
+  --radius: 14px;
+  --shadow: 0 2px 16px rgba(0,0,0,0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); min-height: 100vh; }
+
+/* ─── SETUP SCREEN ─── */
+.setup { max-width: 780px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+.brand-icon { width: 40px; height: 40px; background: var(--text); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: 'Noto Serif SC', serif; font-size: 20px; font-weight: 600; }
+.brand h1 { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.brand p { font-size: 12px; color: var(--muted); }
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 1.5rem; }
+.lesson-card { border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); padding: 10px 12px; cursor: pointer; transition: all .15s; }
+.lesson-card:hover { border-color: #aaa; }
+.lesson-card.active { border-color: var(--text); box-shadow: 0 0 0 3px rgba(26,23,20,.08); }
+.lesson-card .lc-num { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+.lesson-card .lc-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+.lesson-card .lc-cn { font-size: 11px; color: var(--muted); font-family: 'Noto Serif SC', serif; }
+.tier-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1.75rem; }
+.tier-card { border: 1.5px solid var(--border); border-radius: 12px; background: var(--card); padding: 14px; cursor: pointer; transition: all .15s; }
+.tier-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.tier-card.t1.active { border-color: var(--t1); background: var(--t1l); }
+.tier-card.t2.active { border-color: var(--t2); background: var(--t2l); }
+.tier-card.t3.active { border-color: var(--t3); background: var(--t3l); }
+.tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.t1 .tier-dot { background: var(--t1); } .t2 .tier-dot { background: var(--t2); } .t3 .tier-dot { background: var(--t3); }
+.tier-card .tc-level { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; }
+.tier-card.t1.active .tc-level { color: var(--t1); } .tier-card.t2.active .tc-level { color: var(--t2); } .tier-card.t3.active .tc-level { color: var(--t3); }
+.tier-card .tc-cn { font-size: 16px; font-weight: 600; font-family: 'Noto Serif SC', serif; margin-bottom: 4px; }
+.tier-card .tc-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.start-btn { width: 100%; padding: 16px; background: var(--text); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; transition: opacity .15s; }
+.start-btn:hover { opacity: .88; }
+.start-btn .sb-cn { font-family: 'Noto Serif SC', serif; font-size: 15px; }
+
+/* ─── QUIZ SCREEN ─── */
+.quiz { display: none; max-width: 860px; margin: 0 auto; padding: 1.5rem; }
+.quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.tier-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.tb-t1 { background: var(--t1l); color: var(--t1); } .tb-t2 { background: var(--t2l); color: var(--t2); } .tb-t3 { background: var(--t3l); color: var(--t3); }
+.q-counter { font-size: 13px; color: var(--muted); }
+.timer-wrap { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.timer-wrap svg { width: 16px; height: 16px; }
+.timer-warn { color: #c9a227; } .timer-urgent { color: var(--wrong); }
+.exit-btn { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); background: none; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .15s; }
+.exit-btn:hover { border-color: var(--wrong); color: var(--wrong); background: var(--wrongbg); }
+.progress { height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 1.5rem; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width .4s ease; }
+.pf-t1 { background: var(--t1); } .pf-t2 { background: var(--t2); } .pf-t3 { background: var(--t3); }
+
+/* question card */
+.q-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+.q-type-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+.q-stem { font-size: 22px; font-weight: 500; line-height: 1.55; margin-bottom: 6px; }
+.q-stem .cn { font-family: 'Noto Serif SC', serif; }
+.q-hint { font-size: 12px; color: var(--muted); padding: 8px 12px; background: var(--bg); border-radius: 8px; border-left: 3px solid var(--border); margin-top: 10px; margin-bottom: 16px; }
+
+/* MC options */
+.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 18px; cursor: pointer; font-size: 17px; font-family: 'DM Sans', sans-serif; color: var(--text); text-align: left; display: flex; align-items: flex-start; gap: 10px; transition: all .12s; line-height: 1.4; }
+.opt-btn:hover:not(:disabled) { border-color: #999; background: var(--card); }
+.opt-btn:disabled { cursor: default; }
+.opt-btn.correct { background: var(--correctbg); border-color: var(--correct); color: var(--correct); }
+.opt-btn.wrong { background: var(--wrongbg); border-color: var(--wrong); color: var(--wrong); }
+.opt-key { width: 24px; height: 24px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted); }
+.opt-btn.correct .opt-key { background: var(--correct); border-color: var(--correct); color: #fff; }
+.opt-btn.wrong .opt-key { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+.opt-text { font-family: 'Noto Serif SC', serif; font-size: 18px; }
+
+/* fill-in */
+.fill-wrap { display: flex; gap: 8px; flex-direction: column; }
+.fill-input { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 18px; font-size: 20px; font-family: 'Noto Serif SC', serif; background: var(--bg); color: var(--text); outline: none; transition: border-color .15s; }
+.fill-input:focus { border-color: #999; background: var(--card); }
+.fill-input.correct { border-color: var(--correct); background: var(--correctbg); color: var(--correct); }
+.fill-input.wrong { border-color: var(--wrong); background: var(--wrongbg); color: var(--wrong); }
+.submit-btn { padding: 11px 20px; background: var(--text); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity .15s; align-self: flex-start; }
+.submit-btn:hover { opacity: .85; }
+
+/* match */
+.match-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.match-col-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+.match-col { display: flex; flex-direction: column; gap: 7px; }
+.match-item { padding: 13px 16px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 18px; cursor: pointer; background: var(--bg); color: var(--text); font-family: 'Noto Serif SC', serif; text-align: center; transition: all .12s; }
+.match-item:hover:not(.matched):not(.wrong-match) { border-color: #999; background: var(--card); }
+.match-item.selected { border-color: var(--t2); background: var(--t2l); color: var(--t2); }
+.match-item.matched { border-color: var(--correct); background: var(--correctbg); color: var(--correct); cursor: default; }
+.match-item.wrong-match { border-color: var(--wrong); background: var(--wrongbg); color: var(--wrong); }
+.match-item.paired-left, .match-item.paired-right { border-color: var(--t2); background: var(--t2l); color: var(--t2); }
+.match-check-btn { margin-top: 10px; padding: 10px 18px; background: var(--text); color: #fff; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+/* ─── READING PASSAGE ─── */
+.reading-passage {
+  background: var(--t3l);
+  border: 1.5px solid var(--t3m);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  font-family: 'Noto Serif SC', serif;
+  color: var(--text);
+  line-height: 1;
+}
+.reading-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--t3);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reading-label::before { content: '📖'; font-size: 13px; }
+
+/* Word-block pinyin layout */
+.passage-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0;
+  row-gap: 10px;
+}
+/* Each word or punctuation unit */
+.w {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 1px;
+  vertical-align: bottom;
+}
+.w .py {
+  font-size: 11px;
+  color: var(--t3);
+  font-style: italic;
+  line-height: 1.3;
+  white-space: nowrap;
+  min-height: 15px;
+}
+.w .ch {
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+/* Punctuation — no pinyin space needed */
+.w.punct .py { min-height: 0; font-size: 0; }
+.w.punct .ch { font-size: 16px; margin-left: -2px; }
+/* Sentence break = small gap */
+.w.brk { width: 100%; height: 0; }
+
+/* No-pinyin mode: hide py row, tighten layout */
+.passage-nopinyin .w .py { display: none; }
+.passage-nopinyin .passage-body { row-gap: 4px; }
+.passage-nopinyin .w .ch { font-size: 16px; line-height: 1.8; }
+
+/* ─── HOTS (Critical/Creative Thinking) ─── */
+.hots-box {
+  background: linear-gradient(135deg, #fdf8e8, #f9f0fb);
+  border: 1.5px solid var(--gold);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.hots-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--gold);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hots-label::before { content: '💭'; font-size: 13px; }
+.hots-prompts {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hots-prompt {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 7px 11px;
+  background: rgba(255,255,255,0.7);
+  border-radius: 7px;
+  border-left: 3px solid var(--gold);
+  line-height: 1.5;
+}
+.hots-open-input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-size: 15px;
+  font-family: 'Noto Serif SC', serif;
+  background: rgba(255,255,255,0.8);
+  color: var(--text);
+  outline: none;
+  resize: vertical;
+  min-height: 90px;
+  transition: border-color .15s;
+  margin-top: 12px;
+}
+.hots-open-input:focus { border-color: var(--gold); }
+.hots-submit-btn {
+  margin-top: 8px;
+  padding: 10px 20px;
+  background: var(--gold);
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+}
+.hots-submitted {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--correctbg);
+  color: var(--correct);
+  border-radius: 9px;
+  font-size: 13px;
+  display: none;
+}
+
+/* feedback */
+.feedback { margin-top: 10px; padding: 10px 14px; border-radius: 9px; font-size: 13px; display: none; }
+.feedback.show { display: block; }
+.feedback.ok { background: var(--correctbg); color: var(--correct); }
+.feedback.bad { background: var(--wrongbg); color: var(--wrong); }
+
+.next-btn { display: none; width: 100%; padding: 13px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--text); margin-top: 10px; transition: all .12s; }
+.next-btn:hover { border-color: var(--text); }
+
+/* ─── HINT (hidden by default, click to reveal) ─── */
+.hint-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; cursor: pointer; margin-top: 8px; margin-bottom: 12px; transition: all .15s; user-select: none; }
+.hint-toggle:hover { border-color: #aaa; color: var(--text); }
+.hint-toggle .ht-arrow { font-size: 10px; transition: transform .2s; }
+.hint-toggle.open .ht-arrow { transform: rotate(180deg); }
+.hint-body { display: none; font-size: 12px; color: var(--muted); padding: 8px 12px; background: var(--bg); border-radius: 8px; border-left: 3px solid var(--border); margin-bottom: 12px; line-height: 1.5; }
+.hint-body.show { display: block; }
+
+/* ─── PINYIN TOGGLE (reading passages) ─── */
+.pinyin-toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pinyin-toggle-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.pinyin-switch { position: relative; display: inline-block; width: 38px; height: 22px; }
+.pinyin-switch input { opacity: 0; width: 0; height: 0; }
+.pinyin-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border); border-radius: 22px; transition: .2s; }
+.pinyin-slider:before { position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; }
+.pinyin-switch input:checked + .pinyin-slider { background: var(--t3); }
+.pinyin-switch input:checked + .pinyin-slider:before { transform: translateX(16px); }
+
+/* ─── RESULT SCREEN ─── */
+.result { display: none; max-width: 620px; margin: 0 auto; padding: 2rem 1.5rem; text-align: center; }
+.result-ring { width: 110px; height: 110px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 36px; font-weight: 700; }
+.ring-t1 { background: var(--t1l); color: var(--t1); border: 3px solid var(--t1m); }
+.ring-t2 { background: var(--t2l); color: var(--t2); border: 3px solid var(--t2m); }
+.ring-t3 { background: var(--t3l); color: var(--t3); border: 3px solid var(--t3m); }
+.result h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+.result .r-sub { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; }
+.stars { font-size: 30px; margin-bottom: 1rem; letter-spacing: 4px; }
+.result-msg { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; font-size: 14px; text-align: left; line-height: 1.7; margin-bottom: 1.25rem; color: var(--text); }
+.result-msg strong { font-weight: 600; }
+.result-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.btn-retry { padding: 12px 28px; background: var(--text); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.btn-back { padding: 12px 28px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--text); }
+.btn-review { padding: 12px 28px; background: var(--t3l); border: 1.5px solid var(--t3m); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--t3); }
+.btn-download { padding: 12px 28px; background: var(--t2l); border: 1.5px solid var(--t2m); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--t2); }
+.btn-print { padding: 12px 28px; background: #f3e8ff; border: 1.5px solid #c4b5fd; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #6d28d9; }
+.btn-print:hover { opacity: .88; }
+
+/* ─── ANSWER REVIEW PANEL ─── */
+.review-panel { display: none; text-align: left; margin-top: 1rem; }
+.review-panel h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+.review-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; font-size: 13px; line-height: 1.6; }
+.review-item .ri-q { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.review-item .ri-stem { font-size: 14px; margin-bottom: 6px; }
+.review-item .ri-answer { display: flex; gap: 10px; flex-wrap: wrap; }
+.ri-tag { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.ri-correct { background: var(--correctbg); color: var(--correct); }
+.ri-wrong { background: var(--wrongbg); color: var(--wrong); }
+.ri-open { background: var(--t3l); color: var(--t3); }
+.ri-user { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+
+/* ─── MOBILE DROPDOWNS (hidden on desktop) ─── */
+.mobile-select-wrap { display: none; }
+
+/* ─── STUDENT INFO SCREEN ─── */
+.student-info-screen { display: none; max-width: 580px; margin: 0 auto; padding: 3rem 1.5rem; }
+.si-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 2rem 2rem 1.75rem; }
+.si-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.si-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 1.75rem; }
+.si-field { margin-bottom: 1rem; }
+.si-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; display: block; }
+.si-input { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 13px 16px; font-size: 16px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); outline: none; transition: border-color .15s; }
+.si-input:focus { border-color: var(--text); background: var(--card); }
+.si-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .si-row { grid-template-columns: 1fr; } }
+.si-note { font-size: 12px; color: var(--muted); margin-top: 0.75rem; line-height: 1.5; padding: 10px 12px; background: var(--bg); border-radius: 8px; }
+.si-start-btn { width: 100%; margin-top: 1.5rem; padding: 16px; background: var(--text); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; transition: opacity .15s; }
+.si-start-btn:hover { opacity: .88; }
+.si-back-link { text-align: center; margin-top: 1rem; font-size: 13px; color: var(--muted); cursor: pointer; text-decoration: underline; }
+.si-back-link:hover { color: var(--text); }
+
+/* ─── SOUND TOGGLE ─── */
+.sound-toggle-wrap { display: none; /* hidden; button moved into quiz-header */ }
+.sound-toggle-btn { background: none; border: 1.5px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--muted); transition: all .15s; display: flex; align-items: center; gap: 5px; }
+.sound-toggle-btn:hover { border-color: #aaa; color: var(--text); }
+
+/* ─── ANALYTICS PANEL (replaces review-panel) ─── */
+.analytics-panel { text-align: left; margin-top: 1.5rem; }
+.analytics-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.analytics-section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 7px; }
+.analytics-q-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.analytics-q-row:last-child { border-bottom: none; }
+.analytics-q-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.aq-correct { background: var(--correctbg); color: var(--correct); }
+.aq-wrong { background: var(--wrongbg); color: var(--wrong); }
+.aq-open { background: var(--t3l); color: var(--t3); }
+.analytics-q-body { flex: 1; }
+.analytics-q-num { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.analytics-q-stem { font-size: 14px; line-height: 1.5; margin-bottom: 4px; }
+.analytics-q-ans { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.aq-tag { padding: 2px 9px; border-radius: 20px; font-weight: 600; }
+.aq-right-tag { background: var(--correctbg); color: var(--correct); }
+.aq-wrong-tag { background: var(--wrongbg); color: var(--wrong); }
+.aq-user-tag { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.strength-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.strength-label { font-size: 13px; min-width: 90px; color: var(--text); }
+.strength-track { flex: 1; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.strength-fill-correct { height: 100%; background: var(--correct); border-radius: 5px; }
+.strength-fill-wrong { height: 100%; background: var(--wrong); border-radius: 5px; }
+.analytics-insight { font-size: 13px; line-height: 1.7; color: var(--text); }
+.analytics-insight strong { color: var(--t1); }
+.remedial-q { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+.remedial-q-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--t1); margin-bottom: 6px; }
+.remedial-q-stem { font-size: 15px; font-family: 'Noto Serif SC', serif; line-height: 1.5; margin-bottom: 10px; }
+.remedial-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 500px) { .remedial-choices { grid-template-columns: 1fr; } }
+.remedial-choice { padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'Noto Serif SC', serif; background: var(--card); cursor: pointer; display: flex; gap: 8px; transition: all .12s; }
+.remedial-choice:hover { border-color: #999; }
+.remedial-choice.rc-correct { background: var(--correctbg); border-color: var(--correct); color: var(--correct); }
+.remedial-choice.rc-wrong { background: var(--wrongbg); border-color: var(--wrong); color: var(--wrong); }
+.remedial-choice:disabled { cursor: default; }
+.btn-download-remedial { padding: 12px 28px; background: #fff7e6; border: 1.5px solid var(--gold); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #92700a; }
+.btn-download-remedial:hover { opacity: .88; }
+
+/* ─── STUDENT SURVEY (result page bottom) ─── */
+.student-survey { max-width: 860px; margin: 2rem auto 0; padding: 0 1.5rem 3rem; }
+.survey-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.75rem 2rem; }
+.survey-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+.survey-icon { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,var(--t2) 0%,var(--t3) 100%); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+.survey-title { font-size: 16px; font-weight: 600; }
+.survey-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.survey-divider { border: none; border-top: 1.5px solid var(--border); margin: 1rem 0; }
+.survey-q { margin-bottom: 1.25rem; }
+.survey-q-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; display: flex; gap: 5px; }
+.survey-required { color: var(--wrong); }
+.survey-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.survey-option { padding: 7px 15px; border: 1.5px solid var(--border); border-radius: 20px; font-size: 13px; cursor: pointer; background: var(--bg); color: var(--text); transition: all .12s; user-select: none; }
+.survey-option:hover { border-color: #aaa; }
+.survey-option.selected { border-color: var(--t2); background: var(--t2l); color: var(--t2); font-weight: 600; }
+.survey-option.multi.selected { border-color: var(--t3); background: var(--t3l); color: var(--t3); font-weight: 600; }
+.survey-scale { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.survey-scale-label { font-size: 11px; color: var(--muted); }
+.survey-scale-btn { width: 38px; height: 38px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--text); display: flex; align-items: center; justify-content: center; transition: all .12s; }
+.survey-scale-btn:hover { border-color: #aaa; }
+.survey-scale-btn.selected { border-color: var(--t2); background: var(--t2); color: #fff; }
+.survey-textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); outline: none; resize: vertical; min-height: 80px; transition: border-color .15s; }
+.survey-textarea:focus { border-color: #999; background: var(--card); }
+.survey-submit-btn { width: 100%; padding: 14px; background: var(--t2); color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 0.5rem; transition: opacity .15s; }
+.survey-submit-btn:hover { opacity: .88; }
+.survey-toggle-arrow { font-size: 14px; color: var(--muted); transition: transform .25s; flex-shrink: 0; margin-left: 4px; }
+.survey-toggle-header:hover .survey-title { color: var(--t2); }
+.survey-toggle-header { border-radius: 8px; padding: 4px; margin: -4px; transition: background .12s; }
+.survey-toggle-header:hover { background: var(--bg); }
+.survey-thanks { display: none; text-align: center; padding: 1.5rem 0 0.5rem; font-size: 15px; font-weight: 600; color: var(--correct); font-family: 'Noto Serif SC', serif; }
+.survey-thanks span { display: block; font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 4px; }
+
+/* ─── MOBILE RESPONSIVE ─── */
+@media (max-width: 600px) {
+  /* Setup screen */
+  .setup { padding: 1.25rem 1rem; }
+  .brand h1 { font-size: 14px; }
+  .brand p { font-size: 11px; }
+
+  /* Hide grid/cards on mobile, show dropdowns instead */
+  .lesson-grid { display: none; }
+  .tier-grid { display: none; }
+  .mobile-select-wrap { display: block; margin-bottom: 1.25rem; }
+  .mobile-select {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    background: var(--card);
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a7570' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+  }
+  .mobile-select:focus { border-color: #999; }
+
+  /* Tier grid: stack to single column on very small, 1-col stacked */
+  .tier-grid { grid-template-columns: 1fr; gap: 8px; }
+  .tier-card { padding: 12px; }
+  .tier-card .tc-cn { font-size: 14px; }
+  .tier-card .tc-desc { font-size: 11px; }
+
+  /* Quiz screen */
+  .quiz { padding: 1rem 0.875rem; }
+  .quiz-header { flex-wrap: wrap; gap: 6px; }
+  .q-counter { flex: 1; text-align: center; }
+  .timer-wrap { font-size: 13px; }
+
+  /* Question card */
+  .q-card { padding: 1rem; }
+  .q-stem { font-size: 19px; }
+
+  /* MC options: single column on mobile */
+  .options-grid { grid-template-columns: 1fr; }
+  .opt-btn { font-size: 15px; padding: 12px 13px; }
+  .opt-text { font-size: 16px; }
+
+  /* Match: single column stacked */
+  .match-wrap { grid-template-columns: 1fr; gap: 8px; }
+  .match-item { font-size: 15px; padding: 10px 12px; }
+
+  /* Fill input */
+  .fill-input { font-size: 17px; }
+
+  /* Reading passage */
+  .reading-passage { padding: 12px 14px; }
+  .w .ch { font-size: 15px; }
+  .w .py { font-size: 10px; }
+
+  /* Result screen */
+  .result { padding: 1.25rem 1rem; }
+  .result-btns { flex-direction: column; align-items: stretch; gap: 8px; }
+  .result-btns button { width: 100%; text-align: center; }
+  .result h2 { font-size: 19px; }
+  .result-ring { width: 90px; height: 90px; font-size: 28px; }
+
+  /* Feedback card */
+  .feedback-card { padding: 1.25rem 1rem 1rem; }
+  .feedback-bottom { flex-direction: column; align-items: stretch; }
+  .feedback-submit { width: 100%; text-align: center; padding: 12px; }
+}
+
+/* ─── VOCAB GLOSS BOX (above-level words in reading) ─── */
+.vocab-gloss {
+  background: #fffbea;
+  border: 1.5px solid #e8d87a;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #5a4e00;
+}
+.vocab-gloss-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #b89a00;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vocab-gloss-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.vocab-gloss-item {
+  white-space: nowrap;
+}
+.vocab-gloss-item .vg-word {
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: #3a3000;
+  margin-right: 3px;
+}
+.vocab-gloss-item .vg-level {
+  font-size: 10px;
+  background: #e8d87a;
+  color: #5a4e00;
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-weight: 700;
+  margin-right: 3px;
+}
+.vocab-gloss-item .vg-meaning {
+  color: #6b5c00;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SETUP ═══════════════ -->
+<div class="setup" id="setup">
+  <div class="brand">
+    <div class="brand-icon">跨</div>
+    <div>
+      <h1>跨越丝路分层习题生成器 · 4B</h1>
+      <p>Across the Silk Route · Book 4B · All 6 Lessons · Based on CCG &amp; HSK 3.0</p>
+    </div>
+  </div>
+  <div class="section-label">1 · Select lesson 选择课时</div>
+  <div class="lesson-grid" id="lessonGrid">
+    <div class="lesson-card active" id="lc0" onclick="selectLesson(0)"><div class="lc-num">Lesson 1</div><div class="lc-title">他拍的短视频酷极了！</div><div class="lc-cn">程度</div></div>
+    <div class="lesson-card" id="lc1" onclick="selectLesson(1)"><div class="lc-num">Lesson 2</div><div class="lc-title">我正在看他拍的微电影呢。</div><div class="lc-cn">正在进行</div></div>
+    <div class="lesson-card" id="lc2" onclick="selectLesson(2)"><div class="lc-num">Lesson 3</div><div class="lc-title">你们在迪拜还是阿布扎比？</div><div class="lc-cn">选择和可能发生</div></div>
+    <div class="lesson-card" id="lc3" onclick="selectLesson(3)"><div class="lc-num">Lesson 4</div><div class="lc-title">写汉字跟画画一样有趣。</div><div class="lc-cn">比较事务</div></div>
+    <div class="lesson-card" id="lc4" onclick="selectLesson(4)"><div class="lc-num">Lesson 5</div><div class="lc-title">只要你努力，就一定能学好。</div><div class="lc-cn">条件</div></div>
+    <div class="lesson-card" id="lc5" onclick="selectLesson(5)"><div class="lc-num">Lesson 6</div><div class="lc-title">有空的时候我也看看。</div><div class="lc-cn">计划</div></div>
+  </div>
+  <div class="mobile-select-wrap" id="lessonSelectWrap">
+    <select class="mobile-select" id="lessonSelect" onchange="selectLesson(parseInt(this.value))">
+      <option value="0">Lesson 1 · 他拍的短视频酷极了！(Degree)</option>
+      <option value="1">Lesson 2 · 我正在看他拍的微电影呢。(In Progress)</option>
+      <option value="2">Lesson 3 · 你们在迪拜还是阿布扎比？(Choices)</option>
+      <option value="3">Lesson 4 · 写汉字跟画画一样有趣。(Comparison)</option>
+      <option value="4">Lesson 5 · 只要你努力，就一定能学好。(Conditions)</option>
+      <option value="5">Lesson 6 · 有空的时候我也看看。(Plans)</option>
+    </select>
+  </div>
+  <div class="section-label">2 · Select mastery tier 选择分层</div>
+  <div class="mobile-select-wrap" id="tierSelectWrap">
+    <select class="mobile-select" id="tierSelect" onchange="setTier(parseInt(this.value))">
+      <option value="0">Tier 1 · 迈向掌握 — Core vocabulary &amp; sentence patterns</option>
+      <option value="1">Tier 2 · 达到掌握 — Sentence usage + HSK 2/3 grammar</option>
+      <option value="2">Tier 3 · 深度掌握 — Extended + reading + critical thinking</option>
+    </select>
+  </div>
+  <div class="tier-grid">
+    <div class="tier-card t1 active" id="tc0" onclick="setTier(0)">
+      <div class="tc-level"><span class="tier-dot"></span>Tier 1</div>
+      <div class="tc-cn">迈向掌握</div>
+      <div class="tc-desc">10 questions · Core vocabulary &amp; sentence patterns · Working toward mastery</div>
+    </div>
+    <div class="tier-card t2" id="tc1" onclick="setTier(1)">
+      <div class="tc-level"><span class="tier-dot"></span>Tier 2</div>
+      <div class="tc-cn">达到掌握</div>
+      <div class="tc-desc">10 questions · Sentence usage + HSK 2/3 grammar · Working at mastery</div>
+    </div>
+    <div class="tier-card t3" id="tc2" onclick="setTier(2)">
+      <div class="tc-level"><span class="tier-dot"></span>Tier 3</div>
+      <div class="tc-cn">深度掌握</div>
+      <div class="tc-desc">10 questions · 5 extended + 4 reading comprehension + 1 critical thinking · Mastery with depth</div>
+    </div>
+  </div>
+  <button class="start-btn" onclick="goToStudentInfo()">
+    <span class="sb-cn">开始练习</span> · Start Quiz →
+  </button>
+  <p style="text-align:right; margin-top:1.5rem; font-size:11px; color:var(--muted); font-family:'DM Sans',sans-serif; opacity:0.7;">Designed by Sun Hao</p>
+</div>
+
+<!-- ═══════════════ STUDENT INFO SCREEN ═══════════════ -->
+<div class="student-info-screen" id="studentInfoScreen">
+  <div class="si-card">
+    <div class="si-title">🎒 学生信息 · Student Info</div>
+    <div class="si-subtitle">请填写以下信息，方便老师了解你的学习情况。Your info helps your teacher track your progress.</div>
+    <div class="si-field">
+      <label class="si-label">姓名 Full Name <span style="color:var(--wrong)">*</span></label>
+      <input class="si-input" id="si_name" type="text" placeholder="Your full name / 你的姓名" autocomplete="name">
+    </div>
+    <div class="si-row">
+      <div class="si-field">
+        <label class="si-label">班级 Class <span style="color:var(--wrong)">*</span></label>
+        <input class="si-input" id="si_class" type="text" placeholder="e.g. 7A, Grade 8B">
+      </div>
+      <div class="si-field">
+        <label class="si-label">学校 School</label>
+        <input class="si-input" id="si_school" type="text" placeholder="School name / 学校名称">
+      </div>
+    </div>
+    <div class="si-note">ℹ️ 姓名和班级为必填项。信息仅用于学情记录，不作其他用途。<br>Name and class are required. Info is used for learning records only.</div>
+    <button class="si-start-btn" onclick="confirmStudentInfo()">
+      <span style="font-family:'Noto Serif SC',serif;">确认并开始</span> · Confirm &amp; Start →
+    </button>
+    <div class="si-back-link" onclick="backToSetup()">← 返回 · Back to settings</div>
+  </div>
+</div>
+
+<!-- ═══════════════ QUIZ ═══════════════ -->
+<div class="quiz" id="quizScreen">
+  <div class="quiz-header">
+    <span class="tier-badge" id="qBadge">Tier 1</span>
+    <span class="q-counter" id="qCounter">1 / 10</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button class="sound-toggle-btn" onclick="toggleSound()" id="soundBtn">🔊 Sound ON</button>
+      <button class="exit-btn" onclick="exitQuiz()" title="返回设置 Back to Setting">← 返回设置 Back to Setting</button>
+    </div>
+    <div class="timer-wrap" id="timerWrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span id="timerDisplay">15:00</span>
+    </div>
+  </div>
+  <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+  <div id="qMount"></div>
+</div>
+
+<!-- ═══════════════ RESULT ═══════════════ -->
+<div class="result" id="resultScreen">
+  <div class="result-ring" id="rRing"></div>
+  <h2 id="rTitle">Well done!</h2>
+  <p class="r-sub" id="rSub"></p>
+  <div class="stars" id="rStars"></div>
+  <div class="result-msg" id="rMsg"></div>
+  <div class="result-btns">
+    <button class="btn-retry" onclick="retry()">再试一次 Retry</button>
+    <button class="btn-download" onclick="downloadAnswers()">⬇ 下载答案 Download</button>
+    <button class="btn-download-remedial" onclick="downloadRemedial()">📥 下载补弱练习 Remedial</button>
+    <button class="btn-print" onclick="printWorksheet()">🖨 下载试卷 Print PDF</button>
+    <button class="btn-back" onclick="goBack()">← Change settings</button>
+  </div>
+  <div class="analytics-panel" id="analyticsPanel"></div>
+</div>
+
+<!-- ═══════════════ STUDENT SURVEY ═══════════════ -->
+<div class="student-survey" id="studentSurveyWrap" style="display:none;">
+  <div class="survey-card">
+    <div class="survey-toggle-header" onclick="toggleSurveyBody()" id="surveyToggleHeader">
+      <div class="survey-header" style="margin-bottom:0; cursor:pointer;">
+        <div class="survey-icon">📝</div>
+        <div style="flex:1;">
+          <div class="survey-title">学生反馈问卷 · Student Feedback Survey</div>
+          <div class="survey-subtitle">点击展开 · 帮助老师改进课堂，只需2分钟 · Click to expand</div>
+        </div>
+        <span class="survey-toggle-arrow" id="surveyArrow">▼</span>
+      </div>
+    </div>
+    <div id="surveyBody" style="display:none;">
+      <hr class="survey-divider">
+      <div class="survey-q" id="sq1">
+        <div class="survey-q-label">1. 你觉得这个分层练习怎么样？How do you find this tiered quiz overall? <span class="survey-required">*</span></div>
+        <div class="survey-scale">
+          <span class="survey-scale-label">很差 Poor</span>
+          <button class="survey-scale-btn" onclick="selectScale('sq1',1)">1</button>
+          <button class="survey-scale-btn" onclick="selectScale('sq1',2)">2</button>
+          <button class="survey-scale-btn" onclick="selectScale('sq1',3)">3</button>
+          <button class="survey-scale-btn" onclick="selectScale('sq1',4)">4</button>
+          <button class="survey-scale-btn" onclick="selectScale('sq1',5)">5</button>
+          <span class="survey-scale-label">很好 Excellent</span>
+        </div>
+      </div>
+      <div class="survey-q" id="sq2">
+        <div class="survey-q-label">2. 这个练习是否有针对性？Does this practice feel targeted to your level? <span class="survey-required">*</span></div>
+        <div class="survey-options">
+          <span class="survey-option" onclick="selectSingle('sq2',this)">非常有针对性 Very targeted</span>
+          <span class="survey-option" onclick="selectSingle('sq2',this)">比较有针对性 Fairly targeted</span>
+          <span class="survey-option" onclick="selectSingle('sq2',this)">一般 So-so</span>
+          <span class="survey-option" onclick="selectSingle('sq2',this)">针对性不强 Not very targeted</span>
+        </div>
+      </div>
+      <div class="survey-q" id="sq3">
+        <div class="survey-q-label">3. 对你的HSK考试是否有帮助？Does this help with your HSK preparation? <span class="survey-required">*</span></div>
+        <div class="survey-options">
+          <span class="survey-option" onclick="selectSingle('sq3',this)">很有帮助 Very helpful</span>
+          <span class="survey-option" onclick="selectSingle('sq3',this)">有些帮助 Somewhat helpful</span>
+          <span class="survey-option" onclick="selectSingle('sq3',this)">帮助不大 Not much help</span>
+          <span class="survey-option" onclick="selectSingle('sq3',this)">没有帮助 Not helpful</span>
+        </div>
+      </div>
+      <div class="survey-q" id="sq4">
+        <div class="survey-q-label">4. 对掌握学习重点是否有帮助？Does it help you master the key learning points? <span class="survey-required">*</span></div>
+        <div class="survey-options">
+          <span class="survey-option" onclick="selectSingle('sq4',this)">非常有帮助 Very much</span>
+          <span class="survey-option" onclick="selectSingle('sq4',this)">有帮助 Helpful</span>
+          <span class="survey-option" onclick="selectSingle('sq4',this)">一般 Average</span>
+          <span class="survey-option" onclick="selectSingle('sq4',this)">帮助不大 Not much</span>
+        </div>
+      </div>
+      <div class="survey-q" id="sq5">
+        <div class="survey-q-label">5. 你最不喜欢哪种题型？Which question type do you like LEAST? <span class="survey-required">*</span></div>
+        <div class="survey-options">
+          <span class="survey-option" onclick="selectSingle('sq5',this)">选择题 Multiple Choice</span>
+          <span class="survey-option" onclick="selectSingle('sq5',this)">填空题 Fill-in</span>
+          <span class="survey-option" onclick="selectSingle('sq5',this)">连线题 Matching</span>
+          <span class="survey-option" onclick="selectSingle('sq5',this)">阅读题 Reading</span>
+          <span class="survey-option" onclick="selectSingle('sq5',this)">思维题 HOTS</span>
+        </div>
+      </div>
+      <div class="survey-q" id="sq6">
+        <div class="survey-q-label">6. 你最喜欢哪种题型？Which question type do you like MOST? <span class="survey-required">*</span></div>
+        <div class="survey-options">
+          <span class="survey-option" onclick="selectSingle('sq6',this)">选择题 Multiple Choice</span>
+          <span class="survey-option" onclick="selectSingle('sq6',this)">填空题 Fill-in</span>
+          <span class="survey-option" onclick="selectSingle('sq6',this)">连线题 Matching</span>
+          <span class="survey-option" onclick="selectSingle('sq6',this)">阅读题 Reading</span>
+          <span class="survey-option" onclick="selectSingle('sq6',this)">思维题 HOTS</span>
+        </div>
+      </div>
+      <div class="survey-q">
+        <div class="survey-q-label">7. 你还有什么意见和建议？（选填）Any other suggestions? <span style="color:var(--muted);font-weight:400;">Optional</span></div>
+        <textarea class="survey-textarea" id="survey_suggestions" placeholder="请写下你的想法 / Share your thoughts here…"></textarea>
+      </div>
+      <div id="surveyForm_submit">
+        <button class="survey-submit-btn" onclick="submitStudentSurvey()">提交反馈 Submit Feedback 📤</button>
+      </div>
+      <div class="survey-thanks" id="surveyThanks">
+        🎉 感谢你的反馈！Thank you for your feedback!
+        <span>老师会认真阅读你的意见，帮助改进课堂练习。Your teacher will review your responses. 🙏</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// DATA — 跨越丝路 3A · 9 Lessons · HSK 2/3
+// ══════════════════════════════════════════════════════════════════
+const LESSONS = [
+
+// LESSON 1 · 他拍的短视频酷极了！程度 / Degree
+{ id:'4B-L1', num:'Lesson 1', title:'他拍的短视频酷极了！Degree', cn:'程度',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">他拍的短视频酷极了！</span> means:', choices:['The short video he filmed is extremely cool!','He watched a very short video.','His video is a little cool.','She filmed a short video.'], ans:0, hint:'酷=cool; 极了=extremely (degree complement); 短视频=short video' },
+    { type:'mc', stem:'<span class="cn">酷</span> means:', choices:['cool / awesome','boring','difficult','slow'], ans:0, hint:'酷=cool/awesome — loanword from English; very colloquial' },
+    { type:'mc', stem:'<span class="cn">极了</span> after an adjective means:', choices:['extremely (degree complement)','a little','not very','getting more and more'], ans:0, hint:'形容词/动词+极了=extremely [adj]; e.g. 好极了=extremely good' },
+    { type:'mc', stem:'<span class="cn">短视频</span> means:', choices:['short video (like TikTok/Douyin)','long film','documentary','music video'], ans:0, hint:'短=short; 视=vision/video; 频=frequency; 短视频=short video clip' },
+    { type:'mc', stem:'<span class="cn">吸引</span> means:', choices:['to attract / to draw in','to push away','to film','to share'], ans:0, hint:'吸引=to attract; 吸=absorb; 引=lead; 吸引人=attractive' },
+    { type:'mc', stem:'Which sentence correctly says "The music is extremely beautiful"?', choices:['音乐好听极了！','音乐极了好听！','极了音乐好听！','音乐好极了听！'], ans:0, hint:'Pattern: subject + adjective + 极了; 好听极了=extremely pleasant to hear' },
+    { type:'fill', stem:'Complete: <span class="cn">这个短视频拍得＿＿＿了！</span>', ans:['酷极','好极'], hint:'酷极了/好极了=extremely cool/good; adj+极了' },
+    { type:'match', stem:'Match degree expressions to meanings', left:['酷极了','好看极了','有趣极了','棒极了'], right:['extremely cool','extremely beautiful','extremely interesting','extremely great'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'形容词+极了 expresses extreme degree — HSK4 程度补语2' },
+    { type:'mc', stem:'<span class="cn">画面</span> means:', choices:['screen image / visual frame','sound effect','music','subtitle'], ans:0, hint:'画面=visual frame/image; 画=picture; 面=surface/aspect' },
+    { type:'fill', stem:'Say "This short video attracted many people": <span class="cn">这个短视频＿＿＿了很多人。</span>', ans:['吸引'], hint:'吸引=to attract; 吸引了很多人=attracted many people' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">酷极了</span> is a 程度补语2 (degree complement). Which sentence also uses this pattern?', choices:['这部电影无聊极了。','他极了无聊。','他无聊极了他。','极了这部电影无聊。'], ans:0, hint:'HSK4: 形容词/心理动词+极了; 无聊极了=extremely boring' },
+    { type:'mc', stem:'In <span class="cn">他拍的短视频酷极了</span>, 他拍的 modifies 短视频. It is a:', choices:['定语 (attributive clause — the video he filmed)','状语 (adverbial)','补语 (complement)','谓语 (predicate)'], ans:0, hint:'他拍的 = relative clause modifying 短视频; 的 marks the attributive' },
+    { type:'fill', stem:'Complete: <span class="cn">他的画面拍得漂亮＿＿＿！</span>', ans:['极了'], hint:'漂亮极了=extremely beautiful; adj+极了=degree complement' },
+    { type:'mc', stem:'Culture: 短视频 platforms like 抖音 (Douyin/TikTok) are used to:', choices:['Learn Chinese through engaging content, songs, and cultural videos','Only for entertainment, never education','Only used by children','Banned in China'], ans:0, hint:'利用短视频学中文 — platforms like Douyin make Chinese learning accessible and fun' },
+    { type:'mc', stem:'<span class="cn">告诉</span> in this lesson means:', choices:['to tell / to inform someone','to show','to ask','to find'], ans:0, hint:'告诉=to tell; 告诉我=tell me; common verb in narrative' },
+    { type:'mc', stem:'Which correctly uses 极了 to show degree?', choices:['他唱得好听极了。','他极了唱得好听。','好听极了他唱。','他唱极了好听。'], ans:0, hint:'状态补语: 唱得+形容词+极了; 好听极了 after 得' },
+    { type:'fill', stem:'Express extreme feeling: <span class="cn">这首歌好听＿＿＿，我想再听一次！</span>', ans:['极了'], hint:'好听极了=extremely pleasant to hear' },
+    { type:'match', stem:'Match adjective + 极了 sentences to English', left:['好玩极了','难极了','可爱极了','高兴极了'], right:['extremely fun','extremely difficult','extremely cute','extremely happy'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'形容词+极了=HSK4 degree complement pattern' },
+    { type:'reading',
+      passage:'阿里最近迷上了看中文短视频。他在抖音上看到了一个中国同学小明拍的短视频，画面非常美，音乐也好听极了。阿里告诉法蒂玛：「你一定要看这个！小明拍的短视频酷极了！」法蒂玛看完后说：「真的！画面和音乐都棒极了！我也想学拍短视频！」阿里说：「对，我们可以利用短视频学中文，很有意思！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali think of Xiao Ming\'s short video?',
+      choices:['The video is extremely cool (酷极了)','The video is a little boring','The video is too short','He has not seen it yet'],
+      ans:0, hint:'小明拍的短视频酷极了！' },
+    { type:'reading',
+      passage:'阿里最近迷上了看中文短视频。他在抖音上看到了一个中国同学小明拍的短视频，画面非常美，音乐也好听极了。阿里告诉法蒂玛：「你一定要看这个！小明拍的短视频酷极了！」法蒂玛看完后说：「真的！画面和音乐都棒极了！我也想学拍短视频！」阿里说：「对，我们可以利用短视频学中文，很有意思！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima say about the video?',
+      choices:['Both the visuals and music are extremely great (棒极了)','Only the music is good','Only the visuals are good','She did not enjoy it'],
+      ans:0, hint:'画面和音乐都棒极了！' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Compare <span class="cn">酷极了</span> vs <span class="cn">非常酷</span> vs <span class="cn">酷死了</span>. Which is most informal/colloquial?', choices:['酷死了 is most colloquial/emphatic; 非常酷 is neutral; 酷极了 is literary-emphatic','All are exactly the same register','非常酷 is most colloquial','酷极了 is most formal'], ans:0, hint:'死了 as degree: colloquial; 极了: standard emphatic; 非常: neutral formal adverb' },
+    { type:'mc', stem:'Culture: 利用短视频学中文 (using short videos to learn Chinese) works because:', choices:['Short videos combine visual, audio, and authentic language — maximising input and engagement','Videos replace textbooks entirely','Only native speakers can learn from videos','Videos are only for entertainment'], ans:0, hint:'多模态输入: 视觉+听觉+真实语言=authentic input for language acquisition' },
+    { type:'fill', stem:'Write a comment on a video: <span class="cn">这个视频拍得好看＿＿＿，一定花了很多心思！</span>', ans:['极了'], hint:'好看极了=extremely beautiful; degree complement 极了' },
+    { type:'mc', stem:'The HSK4 grammar 程度补语2 pattern 形容词/心理动词+死了/厉害 appears in:', choices:['这道题难死了！(This problem is impossibly hard!)','他很难。(He is difficult.)','难的题目。(A difficult question.)','题目很难做。(The question is hard to do.)'], ans:0, hint:'形容词+死了=extreme colloquial degree; 难死了=insanely difficult' },
+    { type:'mc', stem:'In <span class="cn">他拍的短视频吸引了很多人</span>, 吸引 takes an object 很多人. This makes 吸引 function as:', choices:['及物动词 (transitive verb taking an object)','不及物动词 (intransitive)','形容词 (adjective)','副词 (adverb)'], ans:0, hint:'吸引=transitive: attracts [something/someone]; 吸引了很多人=attracted many people' },
+    { type:'reading',
+      passage:'小明在学校里出名了！他在校园网上传了一个短视频，画面酷极了，音乐也吸引人极了。同学们纷纷转发，还写了很多评论。法蒂玛评论说：「拍得棒极了！我要分享给我妈妈看！」阿里说：「小明，你是怎么拍的？画面美极了，感觉像专业电影！」小明笑着说：「谢谢！我用手机拍的，多练习就能拍好，大家都可以拍出酷的视频！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'How did Xiao Ming make the video?',
+      choices:['With his phone — with lots of practice','With professional equipment','With a camera crew','He used a computer'],
+      ans:0, hint:'我用手机拍的，多练习就能拍好' },
+    { type:'reading',
+      passage:'小明在学校里出名了！他在校园网上传了一个短视频，画面酷极了，音乐也吸引人极了。同学们纷纷转发，还写了很多评论。法蒂玛评论说：「拍得棒极了！我要分享给我妈妈看！」阿里说：「小明，你是怎么拍的？画面美极了，感觉像专业电影！」小明笑着说：「谢谢！我用手机拍的，多练习就能拍好，大家都可以拍出酷的视频！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali compare the video to?',
+      choices:['A professional film (专业电影)','A music video','A documentary','A cartoon'],
+      ans:0, hint:'画面美极了，感觉像专业电影！' },
+    { type:'reading',
+      passage:'小明在学校里出名了！他在校园网上传了一个短视频，画面酷极了，音乐也吸引人极了。同学们纷纷转发，还写了很多评论。法蒂玛评论说：「拍得棒极了！我要分享给我妈妈看！」阿里说：「小明，你是怎么拍的？画面美极了，感觉像专业电影！」小明笑着说：「谢谢！我用手机拍的，多练习就能拍好，大家都可以拍出酷的视频！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Xiao Ming say anyone can do?',
+      choices:['Film a cool video with practice (多练习就能拍好)','Buy professional equipment','Study filmmaking at university','Only talented people can film well'],
+      ans:0, hint:'多练习就能拍好，大家都可以拍出酷的视频！' },
+    { type:'reading',
+      passage:'小明在学校里出名了！他在校园网上传了一个短视频，画面酷极了，音乐也吸引人极了。同学们纷纷转发，还写了很多评论。法蒂玛评论说：「拍得棒极了！我要分享给我妈妈看！」阿里说：「小明，你是怎么拍的？画面美极了，感觉像专业电影！」小明笑着说：「谢谢！我用手机拍的，多练习就能拍好，大家都可以拍出酷的视频！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What do the classmates do after watching the video?',
+      choices:['Share it and write comments (转发，写评论)','Delete it','Ignore it','Ask Xiao Ming to remove it'],
+      ans:0, hint:'同学们纷纷转发，还写了很多评论' },
+    { type:'hots',
+      stem:'Short videos like TikTok/Douyin have changed how people learn and communicate. <span class="cn">短视频改变了我们学习和交流的方式。</span> Can short videos be an effective tool for learning Chinese? What are the advantages and disadvantages? Would you use short videos to practise Chinese?',
+      prompts:['Think: what makes a short video effective for language learning? (visual, audio, authentic language)','What types of Chinese short video content would help you learn? (music, cooking, travel, comedy)','Are there risks to using entertainment platforms for study? How can you stay focused?'],
+      hint:'Use 酷极了, 吸引, 利用……学中文 and 极了 degree patterns in your response.' },
+  ]},
+]},
+
+// LESSON 2 · 我正在看他拍的微电影呢。正在进行 / In Progress
+{ id:'4B-L2', num:'Lesson 2', title:'我正在看他拍的微电影呢。In Progress', cn:'正在进行',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">我正在看他拍的微电影呢。</span> means:', choices:['I am (right now) watching the short film he made.','I watched his short film yesterday.','I will watch his short film later.','I have watched his short film.'], ans:0, hint:'正在……呢=progressive aspect: action happening right now; 微电影=short film' },
+    { type:'mc', stem:'<span class="cn">微电影</span> means:', choices:['micro-film / short film','micro-phone','animation','long movie'], ans:0, hint:'微=micro/small; 电影=film; 微电影=short film (typically under 60 minutes)' },
+    { type:'mc', stem:'<span class="cn">正在</span> indicates:', choices:['action in progress right now','completed action','future plan','past experience'], ans:0, hint:'正在=right now (progressive); 正在+verb+呢=action currently happening' },
+    { type:'mc', stem:'<span class="cn">故事</span> means:', choices:['story','character','scene','director'], ans:0, hint:'故事=story; 讲故事=tell a story; 故事情节=plot' },
+    { type:'mc', stem:'<span class="cn">比如</span> means:', choices:['for example','but','however','because'], ans:0, hint:'比如=for example; introduces examples: 比如说……=for example...' },
+    { type:'mc', stem:'Which sentence correctly expresses an action in progress?', choices:['她正在写作业呢。','她正写作业了。','她写作业正在。','她正在了写作业。'], ans:0, hint:'Pattern: 正在+verb+呢; 正在 before verb, 呢 at end (optional)' },
+    { type:'fill', stem:'Say "He is watching a video right now": <span class="cn">他＿＿＿看视频＿＿＿。</span>', ans:['正在','呢'], hint:'正在……呢=progressive; 正在 before verb, 呢 at end' },
+    { type:'match', stem:'Match progressive expressions to meanings', left:['正在看书','正在吃饭','正在打电话','正在学中文'], right:['reading right now','eating right now','on the phone right now','learning Chinese right now'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'正在+verb=currently doing; HSK1 进行态' },
+    { type:'mc', stem:'<span class="cn">内容</span> means:', choices:['content / subject matter','colour','title','length'], ans:0, hint:'内容=content; 视频内容=video content; 内=inside, 容=contain' },
+    { type:'fill', stem:'Complete: <span class="cn">她正在看一部很有趣的微电影，故事＿＿＿非常好。</span>', ans:['内容','情节'], hint:'内容=content; 情节=plot; describing what makes a film good' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">我正在看他拍的微电影呢</span> — 正在……呢 is classified as:', choices:['进行态 (progressive aspect — action in progress)','完成态 (completive)','经历态 (experiential)','变化态 (change of state)'], ans:0, hint:'HSK1: 正在……呢=进行态; three forms: (1)在/正在+V, (2)在/正在+V+呢, (3)……呢' },
+    { type:'mc', stem:'In <span class="cn">他拍的微电影</span>, 他拍的 is a:', choices:['定语从句 (attributive clause modifying 微电影)','状语 (adverbial)','主语 (subject)','宾语 (object)'], ans:0, hint:'他拍的 = relative clause: the short film [that] he filmed; 的 connects modifier to noun' },
+    { type:'fill', stem:'Create a progressive sentence: <span class="cn">老师＿＿＿批改作业＿＿＿。</span>', ans:['正在','呢'], hint:'正在……呢=progressive; teacher is grading homework right now' },
+    { type:'mc', stem:'Culture: 花木兰 (Mulan) story — why does this lesson mention it?', choices:['Mulan is a famous Chinese story adapted into a Disney film — connecting Chinese culture with modern media','Mulan is an Emirati legend','Mulan is a modern Chinese pop star','It is unrelated to the lesson theme'], ans:0, hint:'花木兰: ancient Chinese poem → Disney films (1998, 2020); 以古代故事为灵感的现代微电影' },
+    { type:'mc', stem:'<span class="cn">有趣</span> and <span class="cn">好看</span> both describe a film. The difference is:', choices:['有趣=interesting (content); 好看=visually pleasing/enjoyable to watch','Completely identical','好看=interesting; 有趣=visually good','Neither can describe films'], ans:0, hint:'有趣 focuses on the content being intellectually interesting; 好看 on the aesthetic/enjoyment' },
+    { type:'mc', stem:'Which sentence uses the progressive correctly without 呢?', choices:['他正在上传视频。','他正在了上传视频。','他上传视频正在。','正在他上传视频。'], ans:0, hint:'正在+verb (without 呢 is also correct): 正在上传=currently uploading' },
+    { type:'fill', stem:'Describe what someone is doing: <span class="cn">法蒂玛正在给朋友发视频链接，小明＿＿＿在评论区留言呢。</span>', ans:['也正','正'], hint:'也正在……呢 / 正在……呢=also currently; parallel progressive actions' },
+    { type:'match', stem:'Match sentence to progressive type', left:['他在学习。','她正在学习。','他学习呢。','她正在学习呢。'], right:['basic progressive (在+V)','正在+V (standard)','V+呢 (informal)','正在+V+呢 (emphatic)'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Four ways to express progressive in Chinese; all correct, different emphasis' },
+    { type:'reading',
+      passage:'法蒂玛发短信给阿里：「你在干什么？」阿里回复：「我正在看一部微电影呢，故事很有趣，比如里面有一段关于花木兰的内容，阿拉伯人也很喜欢她的故事！」法蒂玛说：「真的？花木兰的故事我也很喜欢！那你在哪个平台看的？」阿里说：「就在抖音上，有人用中文讲了花木兰的故事，还配了很好听的音乐。」法蒂玛说：「发给我链接！我也想看！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What is Ali doing when Fatima messages him?',
+      choices:['Watching a short film right now (正在看微电影)','Studying Chinese','Playing games','Sleeping'],
+      ans:0, hint:'我正在看一部微电影呢' },
+    { type:'reading',
+      passage:'法蒂玛发短信给阿里：「你在干什么？」阿里回复：「我正在看一部微电影呢，故事很有趣，比如里面有一段关于花木兰的内容，阿拉伯人也很喜欢她的故事！」法蒂玛说：「真的？花木兰的故事我也很喜欢！那你在哪个平台看的？」阿里说：「就在抖音上，有人用中文讲了花木兰的故事，还配了很好听的音乐。」法蒂玛说：「发给我链接！我也想看！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What example content does Ali mention from the short film?',
+      choices:['A section about Hua Mulan (花木兰)','A section about the Silk Road','A cooking tutorial','A Chinese song'],
+      ans:0, hint:'比如里面有一段关于花木兰的内容' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Analyse the three progressive forms: <span class="cn">他在看 / 他正在看 / 他正在看呢</span>. How do they differ?', choices:['他在看: basic progressive; 他正在看: emphasises NOW; 他正在看呢: adds emotional/contextual engagement','They are completely identical','Only 正在 is correct','呢 makes it a question'], ans:0, hint:'在: simple progressive; 正在: emphasises the current moment; 呢: adds involvement/tone' },
+    { type:'mc', stem:'Culture: 花木兰 is a 北朝 ballad (木兰辞). Its key theme is:', choices:['A daughter disguises as a man to serve in the army in her father\'s place — filial piety and courage','A love story between two young people','An emperor who builds the Great Wall','A story about a dragon'],  ans:0, hint:'木兰辞: 木兰代父从军 — Mulan takes her father\'s place in the army; filial piety (孝顺)' },
+    { type:'fill', stem:'Describe an ongoing event: <span class="cn">同学们正在认真地观看微电影，没有人＿＿＿讲话。</span>', ans:['在','正在'], hint:'没有人在讲话=no one is talking; negative progressive' },
+    { type:'mc', stem:'The HSK4 grammar pattern 来得及/来不及 relates to timing. Which sentence uses it correctly?', choices:['现在出发，还来得及赶上电影。(Leave now, still in time for the film)','他来得及了看电影。','来得及他还出发。','电影来得及他。'], ans:0, hint:'来得及=still have time; 来不及=not enough time; HSK4 固定短语' },
+    { type:'mc', stem:'<span class="cn">微电影</span> vs <span class="cn">短视频</span> — the key difference is:', choices:['微电影 has a story/narrative; 短视频 is typically shorter casual clips','They are the same thing','短视频 always has a story','微电影 is always free'], ans:0, hint:'微电影: 有故事情节, usually 5-60 min; 短视频: usually under 3 min, no required narrative' },
+    { type:'reading',
+      passage:'小明正在拍一部微电影，故事是关于一个阿联酋学生来中国学习的经历。他请法蒂玛和阿里帮忙演出。法蒂玛问：「我们要讲什么故事呢？」小明说：「比如，你可以讲你第一次见到长城的感受，或者你在中国吃到的第一顿饭。这样的故事真实，也很有趣，可以帮助更多人了解中阿两国的文化。」阿里说：「太好了！我们正在做一件很有意义的事！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What is Xiao Ming\'s short film about?',
+      choices:['An Emirati student\'s experience studying in China','A Chinese student visiting UAE','A historical story about the Silk Road','A love story between two students'],
+      ans:0, hint:'故事是关于一个阿联酋学生来中国学习的经历' },
+    { type:'reading',
+      passage:'小明正在拍一部微电影，故事是关于一个阿联酋学生来中国学习的经历。他请法蒂玛和阿里帮忙演出。法蒂玛问：「我们要讲什么故事呢？」小明说：「比如，你可以讲你第一次见到长城的感受，或者你在中国吃到的第一顿饭。这样的故事真实，也很有趣，可以帮助更多人了解中阿两国的文化。」阿里说：「太好了！我们正在做一件很有意义的事！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What story examples does Xiao Ming suggest?',
+      choices:['First sight of the Great Wall, or first Chinese meal','Chinese history lessons','A trip to the desert','A school exam experience'],
+      ans:0, hint:'你可以讲你第一次见到长城的感受，或者你在中国吃到的第一顿饭' },
+    { type:'reading',
+      passage:'小明正在拍一部微电影，故事是关于一个阿联酋学生来中国学习的经历。他请法蒂玛和阿里帮忙演出。法蒂玛问：「我们要讲什么故事呢？」小明说：「比如，你可以讲你第一次见到长城的感受，或者你在中国吃到的第一顿饭。这样的故事真实，也很有趣，可以帮助更多人了解中阿两国的文化。」阿里说：「太好了！我们正在做一件很有意义的事！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What is the purpose of the short film according to Xiao Ming?',
+      choices:['Help more people understand Chinese and Emirati culture','Win a film award','Practise acting skills','Get followers on social media'],
+      ans:0, hint:'可以帮助更多人了解中阿两国的文化' },
+    { type:'reading',
+      passage:'小明正在拍一部微电影，故事是关于一个阿联酋学生来中国学习的经历。他请法蒂玛和阿里帮忙演出。法蒂玛问：「我们要讲什么故事呢？」小明说：「比如，你可以讲你第一次见到长城的感受，或者你在中国吃到的第一顿饭。这样的故事真实，也很有趣，可以帮助更多人了解中阿两国的文化。」阿里说：「太好了！我们正在做一件很有意义的事！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali say about what they are doing?',
+      choices:['They are doing something very meaningful (很有意义的事)','It is too difficult','He does not want to participate','He prefers watching videos'],
+      ans:0, hint:'我们正在做一件很有意义的事！' },
+    { type:'hots',
+      stem:'Micro-films (微电影) tell stories that cross cultural boundaries. The Mulan story was originally Chinese but became loved worldwide. <span class="cn">好故事没有国界。</span> Can a short film help two cultures understand each other? If you made a micro-film about UAE-China friendship, what story would you tell, and why?',
+      prompts:['What moment of cultural exchange between UAE and China would make a compelling story?','Mulan succeeded globally because of universal themes (courage, family, sacrifice). What universal themes exist in Emirati culture that could resonate with Chinese audiences?','What challenges arise when one culture tries to represent another in film? (e.g. Disney and Mulan)'],
+      hint:'Use 正在, 比如, 故事, 有趣 and progressive structures in your response.' },
+  ]},
+]},
+
+// LESSON 3 · 你们在迪拜还是阿布扎比？选择和可能发生 / Choices and Possibilities
+{ id:'4B-L3', num:'Lesson 3', title:'你们在迪拜还是阿布扎比？Choices', cn:'选择和可能发生',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">你们在迪拜还是阿布扎比？</span> means:', choices:['Are you in Dubai or Abu Dhabi?','Are you going to Dubai or Abu Dhabi?','Which is better, Dubai or Abu Dhabi?','Is Dubai in Abu Dhabi?'], ans:0, hint:'还是 in questions = or (choice question); 在=at/in; asking about location' },
+    { type:'mc', stem:'<span class="cn">还是</span> in a question means:', choices:['or (offering a choice between options)','also / still','but','because'], ans:0, hint:'还是=or in choice questions; 你喝茶还是咖啡？=Tea or coffee?' },
+    { type:'mc', stem:'<span class="cn">点赞</span> means:', choices:['to like / give a thumbs up','to comment','to share','to film'], ans:0, hint:'点赞=to like/thumbs up; 点=click; 赞=praise; 社交媒体 action' },
+    { type:'mc', stem:'<span class="cn">通过</span> means:', choices:['through / by means of','inside','because','against'], ans:0, hint:'通过=through/by means of; 通过视频学中文=learn Chinese through videos' },
+    { type:'mc', stem:'<span class="cn">阿布扎比</span> is:', choices:['the capital city of the UAE','the largest city in the UAE','a city in Saudi Arabia','a district of Dubai'], ans:0, hint:'阿布扎比=Abu Dhabi — capital of the UAE (首都); 迪拜=Dubai (largest city, not capital)' },
+    { type:'mc', stem:'Which uses 还是 correctly for a choice question?', choices:['你喜欢看微电影还是短视频？','你喜欢看微电影还是。','还是你喜欢微电影。','你还是微电影短视频喜欢？'], ans:0, hint:'A还是B=A or B (choice question); 微电影还是短视频' },
+    { type:'fill', stem:'Make a choice question: <span class="cn">你学中文还是学阿拉伯文，你更喜欢＿＿＿？</span>', ans:['哪个','哪种'], hint:'哪个/哪种=which one; follows a 还是 choice question' },
+    { type:'match', stem:'Match expressions to meanings', left:['点赞','评论','转发','通过'], right:['to like/thumbs up','to comment','to share/repost','through/by means of'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Social media vocabulary from this lesson' },
+    { type:'mc', stem:'<span class="cn">了解</span> means:', choices:['to understand / to get to know','to forget','to ignore','to remember'], ans:0, hint:'了解=to understand/know about; 了解中国文化=get to know Chinese culture' },
+    { type:'fill', stem:'Ask a choice question: <span class="cn">你喜欢看古代故事＿＿＿现代故事？</span>', ans:['还是'], hint:'还是=or (choice question); 古代还是现代=ancient or modern' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">你们在迪拜还是阿布扎比？</span> — what type of question is this?', choices:['用「还是」连接的选择问句 (choice question with 还是)','是非问句 (yes/no)','特指问句 (with interrogative pronoun)','正反问句 (affirmative-negative)'], ans:0, hint:'HSK2: 选择问句 with 还是; contrast with 或者 in statements' },
+    { type:'mc', stem:'Difference between <span class="cn">还是</span> and <span class="cn">或者</span>?', choices:['还是 in questions (or?); 或者 in statements/options (or)','They are completely identical','或者 is for questions','还是 is only for statements'], ans:0, hint:'还是: 选择问句; 或者: 陈述句 or commands; 你去还是不去？ vs 你可以去或者不去' },
+    { type:'fill', stem:'Complete the choice question: <span class="cn">你在看视频＿＿＿在写作业？</span>', ans:['还是'], hint:'还是=or (choice question); 看视频还是写作业？' },
+    { type:'mc', stem:'Culture: 中国文化视频资源 — which type of content is most effective for learning Chinese culture?', choices:['Authentic videos showing daily life, festivals, food, and traditions — 真实文化视频','Only formal news broadcasts','Grammar-only videos','Videos subtitled only in English'], ans:0, hint:'真实语境中的文化视频 (authentic cultural videos) provide both language and cultural input simultaneously' },
+    { type:'mc', stem:'<span class="cn">这可以帮助更多人了解阿联酋。</span> — what does 可以 express here?', choices:['Possibility/ability (this CAN help people understand)','Permission (you may help people)','Desire (want to help)','Command (must help)'], ans:0, hint:'可以 expressing possibility/ability: 这可以帮助=this can help; HSK1 能愿动词' },
+    { type:'mc', stem:'<span class="cn">火</span> in 视频火了 means:', choices:['to go viral / become popular (colloquial)','fire (literal)','to burn','to be angry'], ans:0, hint:'火=to become viral/popular; 这个视频火了=this video went viral; colloquial' },
+    { type:'fill', stem:'Express possibility: <span class="cn">我们＿＿＿通过短视频让更多中国人了解阿联酋。</span>', ans:['可以','能'], hint:'可以/能=can; expressing possibility with positive purpose' },
+    { type:'match', stem:'Match 还是 questions to appropriate responses', left:['你喝茶还是水？','你去还是不去？','你喜欢哪个，A还是B？','她是中国人还是日本人？'], right:['我喝水。','我去。','我喜欢B。','她是中国人。'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Choice questions expect one of the options as answer' },
+    { type:'reading',
+      passage:'小明发了一条短视频到班级群，视频里他介绍了阿联酋的一些文化，比如传统服装、骆驼赛跑还有迪拜的高楼大厦。法蒂玛在群里问：「小明，你们现在在迪拜还是阿布扎比？」小明说：「我们在迪拜！」法蒂玛点了赞，还评论说：「这个视频棒极了！通过这个视频，中国朋友可以更了解阿联酋！」很快，视频就在班级里火了，大家都纷纷转发。',
+      passageLabel:'Reading · 阅读理解',
+      stem:'Where is Xiao Ming according to the video?',
+      choices:['In Dubai (在迪拜)','In Abu Dhabi','In Shanghai','At school'],
+      ans:0, hint:'我们在迪拜！' },
+    { type:'reading',
+      passage:'小明发了一条短视频到班级群，视频里他介绍了阿联酋的一些文化，比如传统服装、骆驼赛跑还有迪拜的高楼大厦。法蒂玛在群里问：「小明，你们现在在迪拜还是阿布扎比？」小明说：「我们在迪拜！」法蒂玛点了赞，还评论说：「这个视频棒极了！通过这个视频，中国朋友可以更了解阿联酋！」很快，视频就在班级里火了，大家都纷纷转发。',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What Emirati cultural content does Xiao Ming include in his video?',
+      choices:['Traditional dress, camel racing, and Dubai skyscrapers','Chinese food and culture','School life','Desert camping only'],
+      ans:0, hint:'传统服装、骆驼赛跑还有迪拜的高楼大厦' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Grammar analysis: <span class="cn">你们在迪拜还是阿布扎比？</span> — what would make this an 或者 sentence instead?', choices:['Statement: 你们可以在迪拜或者阿布扎比开会。(You can hold the meeting in Dubai or Abu Dhabi)','Simply replace 还是 with 或者 in the question','或者 also works in choice questions','There is no difference at all'], ans:0, hint:'或者 is used in statements/commands; 还是 in questions expressing choice' },
+    { type:'mc', stem:'Culture: The UAE capital is 阿布扎比 but 迪拜 is more internationally famous. This reflects:', choices:['The global city phenomenon — commercial hubs can overshadow political capitals','UAE is poorly organised','Dubai is the capital','Abu Dhabi does not exist'], ans:0, hint:'Similar to 上海 vs 北京: 上海 is economically more famous; 北京 is the capital; 政治与经济中心的区分' },
+    { type:'fill', stem:'Complete: <span class="cn">你是坐飞机＿＿＿坐火车来的？我坐飞机来的。</span>', ans:['还是'], hint:'还是=or (choice question about how they came)' },
+    { type:'mc', stem:'<span class="cn">点赞</span> in modern Chinese reflects:', choices:['The integration of internet culture and social media vocabulary into everyday Chinese','A traditional Chinese custom','A formal business term','An ancient Chinese concept'], ans:0, hint:'网络词汇: 点赞, 转发, 评论 are new words from social media — 互联网语言融入日常中文' },
+    { type:'mc', stem:'HSK4 grammar: 反问句2 uses interrogative pronouns for rhetorical questions. Which is an example?', choices:['这么好的视频，谁不想看呢？(Who wouldn\'t want to watch such a great video?)','这视频好不好？','你看视频还是不看？','视频怎么看？'], ans:0, hint:'由疑问代词构成的反问句: 谁不想看？=rhetorical; implying everyone wants to watch' },
+    { type:'reading',
+      passage:'班里的同学们正在讨论：用短视频学中文好，还是用传统方法好？阿里说：「我觉得两种方法都好，但是短视频更有趣。通过点赞、评论和转发，我们可以和中国网友直接交流。」法蒂玛说：「对！而且通过中文视频资源，我们可以了解到很多中国文化，比如节日、食物还有日常生活。」小明说：「不管用哪种方法，最重要的是坚持！只要坚持，一定能学好。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali say about short videos vs traditional methods?',
+      choices:['Both are good, but short videos are more interesting','Traditional methods are always better','Short videos do not help learning','He prefers reading books'],
+      ans:0, hint:'我觉得两种方法都好，但是短视频更有趣' },
+    { type:'reading',
+      passage:'班里的同学们正在讨论：用短视频学中文好，还是用传统方法好？阿里说：「我觉得两种方法都好，但是短视频更有趣。通过点赞、评论和转发，我们可以和中国网友直接交流。」法蒂玛说：「对！而且通过中文视频资源，我们可以了解到很多中国文化，比如节日、食物还有日常生活。」小明说：「不管用哪种方法，最重要的是坚持！只要坚持，一定能学好。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What cultural content can be learned through Chinese video resources?',
+      choices:['Festivals, food, and daily life (节日、食物、日常生活)','Only Chinese history','Grammar and vocabulary only','Nothing useful'],
+      ans:0, hint:'通过中文视频资源，可以了解到节日、食物还有日常生活' },
+    { type:'reading',
+      passage:'班里的同学们正在讨论：用短视频学中文好，还是用传统方法好？阿里说：「我觉得两种方法都好，但是短视频更有趣。通过点赞、评论和转发，我们可以和中国网友直接交流。」法蒂玛说：「对！而且通过中文视频资源，我们可以了解到很多中国文化，比如节日、食物还有日常生活。」小明说：「不管用哪种方法，最重要的是坚持！只要坚持，一定能学好。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Xiao Ming say is the most important thing?',
+      choices:['Persistence (坚持) — no matter what method','Using the right method','Watching more videos','Spending money on courses'],
+      ans:0, hint:'不管用哪种方法，最重要的是坚持！只要坚持，一定能学好' },
+    { type:'reading',
+      passage:'班里的同学们正在讨论：用短视频学中文好，还是用传统方法好？阿里说：「我觉得两种方法都好，但是短视频更有趣。通过点赞、评论和转发，我们可以和中国网友直接交流。」法蒂玛说：「对！而且通过中文视频资源，我们可以了解到很多中国文化，比如节日、食物还有日常生活。」小明说：「不管用哪种方法，最重要的是坚持！只要坚持，一定能学好。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'How does Ali say students can interact with Chinese internet users?',
+      choices:['Through liking, commenting, and sharing (点赞、评论、转发)','By visiting China','By writing letters','Through formal emails'],
+      ans:0, hint:'通过点赞、评论和转发，我们可以和中国网友直接交流' },
+    { type:'hots',
+      stem:'Social media connects people across cultures — UAE students can interact with Chinese netizens through likes, comments and shares. <span class="cn">社交媒体拉近了中阿两国年轻人的距离。</span> Do you think social media genuinely helps cross-cultural understanding, or does it create misunderstandings? Compare UAE and Chinese social media platforms.',
+      prompts:['Compare 抖音/TikTok with platforms you use. What cultural content would you share to help Chinese users understand UAE?','Have you ever interacted with someone from another country on social media? What was it like?','Is going viral (火了) always a good thing for cultural exchange? What are the risks?'],
+      hint:'Use 还是, 通过, 点赞, 了解 in your response.' },
+  ]},
+]},
+
+// LESSON 4 · 写汉字跟画画一样有趣。比较事务 / Comparing Things
+{ id:'4B-L4', num:'Lesson 4', title:'写汉字跟画画一样有趣。Comparison', cn:'比较事务',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">写汉字跟画画一样有趣。</span> means:', choices:['Writing Chinese characters is as interesting as drawing.','Writing Chinese is more interesting than drawing.','Drawing is more interesting than writing Chinese.','Writing Chinese and drawing are both boring.'], ans:0, hint:'A跟B一样+adj=A is as [adj] as B; 跟=with/as; 一样=the same' },
+    { type:'mc', stem:'<span class="cn">跟……一样</span> expresses:', choices:['equality comparison (as...as)','A is more than B','A is less than B','A and B are different'], ans:0, hint:'A跟B一样=A is the same as B; comparison of equality; HSK2 比较句2' },
+    { type:'mc', stem:'<span class="cn">忘记</span> means:', choices:['to forget','to remember','to practise','to learn'], ans:0, hint:'忘记=to forget; 记=remember, 忘=forget; opposite of 记住' },
+    { type:'mc', stem:'<span class="cn">好像</span> means:', choices:['it seems / it looks like','definitely','never','always'], ans:0, hint:'好像=it seems/appears; 好像很难=seems very difficult' },
+    { type:'mc', stem:'Which word means "to memorise / to remember"?', choices:['记住','忘记','了解','知道'], ans:0, hint:'记住=to memorise/remember; 记=remember + 住=hold/fix; result complement' },
+    { type:'mc', stem:'Which sentence correctly compares two things as equal?', choices:['汉字跟图画一样美。','汉字比图画一样美。','汉字一样图画美。','一样汉字图画美。'], ans:0, hint:'A跟B一样+adj; 汉字跟图画一样美=Chinese characters are as beautiful as pictures' },
+    { type:'fill', stem:'Complete: <span class="cn">学汉字＿＿＿学画画一样，需要多练习。</span>', ans:['跟'], hint:'跟……一样=as...as; 学汉字跟学画画一样=learning Chinese characters is like learning to draw' },
+    { type:'match', stem:'Match comparison sentences to English', left:['A跟B一样难','A跟B一样有趣','A没有B难','A比B更难'], right:['A is as hard as B','A is as interesting as B','A is not as hard as B','A is even harder than B'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Four comparison structures — HSK2/3/4 比较句' },
+    { type:'mc', stem:'<span class="cn">以前</span> means:', choices:['before / previously / in the past','later','now','tomorrow'], ans:0, hint:'以前=before/in the past; 以前我不会=I could not before' },
+    { type:'fill', stem:'Say "Learning Chinese seems as fun as playing games": <span class="cn">学中文好像＿＿＿玩游戏一样有趣。</span>', ans:['跟'], hint:'跟……一样=as...as; 好像=seems' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">写汉字跟画画一样有趣</span> uses HSK2 比较句2 pattern. Which is the SAME pattern?', choices:['学游泳跟骑自行车一样难。','学游泳比骑自行车难。','学游泳没有骑自行车难。','学游泳和骑自行车都难。'], ans:0, hint:'A跟B一样+adj=equality comparison; 学游泳跟骑自行车一样难' },
+    { type:'mc', stem:'The pattern <span class="cn">A跟B一样+形容词</span> vs <span class="cn">A和B都+形容词</span>. What is the difference?', choices:['跟……一样+adj=A equals B in degree; 和……都+adj=both A and B have that quality (independently)','They are identical','和……都 is for comparisons only','跟……一样 cannot take adjectives'], ans:0, hint:'跟B一样: comparison of equality; 和B都: listing two things with same quality independently' },
+    { type:'fill', stem:'Complete: <span class="cn">她觉得写汉字和写阿拉伯字一样，都需要耐心和＿＿＿。</span>', ans:['练习','毅力'], hint:'耐心=patience; 练习=practice; 毅力=perseverance — skills needed for both calligraphies' },
+    { type:'mc', stem:'Culture: 汉字的艺术 (the art of Chinese characters) — what makes Chinese characters unique compared to alphabetic writing?', choices:['Characters are pictographic/ideographic — they often carry visual meaning related to their origin','Chinese characters are always phonetic','They are identical to Arabic script','They were invented in modern times'], ans:0, hint:'汉字: 象形字 (pictographic), 会意字 (ideographic), 形声字 (phono-semantic) — 有视觉意义的文字系统' },
+    { type:'mc', stem:'<span class="cn">以前我觉得汉字很难，好像天书一样。</span> — 天书 literally means "heavenly book". It metaphorically means:', choices:['Something incomprehensible / like a foreign language to one\'s mind','A book about heaven','A beautiful book','An ancient book'], ans:0, hint:'天书=heavenly writing; idiom meaning something looks completely unreadable/incomprehensible' },
+    { type:'mc', stem:'Which uses 以前 correctly?', choices:['以前我不会说中文，现在好多了。','我以前现在不会说中文。','以前现在我不会说中文。','我不会说中文以前。'], ans:0, hint:'以前(time)+subject+predicate; 以前我不会=before I couldn\'t' },
+    { type:'fill', stem:'Make a comparison: <span class="cn">阿里觉得写汉字跟写书法一样，都是＿＿＿。</span>', ans:['艺术','一种艺术'], hint:'都是艺术=both are art; 汉字和书法都是艺术' },
+    { type:'match', stem:'Match Chinese character type to description', left:['象形字','会意字','形声字','指事字'], right:['pictographic (looks like what it means)','ideographic (meaning from combination)','phono-semantic (part sound, part meaning)','indicative (pointing to concept)'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'汉字的构造原理 — how Chinese characters are built' },
+    { type:'reading',
+      passage:'法蒂玛以前觉得写汉字很难，好像天书一样，根本记不住。但是老师告诉她：「写汉字跟画画一样有趣！每个汉字都有自己的故事，比如「山」就像三座山，「日」就像太阳。」法蒂玛开始用这种方法学汉字，发现确实容易多了。她说：「原来汉字就是图画！现在学起来跟画画一样有趣，我一点儿也不觉得难了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'How did Fatima feel about Chinese characters before?',
+      choices:['They seemed impossible to memorise — like a heavenly book (天书)','She thought they were easy','She loved them immediately','She was indifferent'],
+      ans:0, hint:'以前觉得写汉字很难，好像天书一样，根本记不住' },
+    { type:'reading',
+      passage:'法蒂玛以前觉得写汉字很难，好像天书一样，根本记不住。但是老师告诉她：「写汉字跟画画一样有趣！每个汉字都有自己的故事，比如「山」就像三座山，「日」就像太阳。」法蒂玛开始用这种方法学汉字，发现确实容易多了。她说：「原来汉字就是图画！现在学起来跟画画一样有趣，我一点儿也不觉得难了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What examples does the teacher give to explain characters?',
+      choices:['"山" looks like three mountains, "日" looks like the sun','Characters are phonetic like Arabic','Characters must be memorised by stroke order only','Characters all come from numbers'],
+      ans:0, hint:'「山」就像三座山，「日」就像太阳' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Compare: <span class="cn">写汉字跟画画一样有趣</span> vs <span class="cn">写汉字和画画都有趣</span>. What is different?', choices:['First: equality comparison (as interesting as); Second: both independently are interesting','They are grammatically identical','First is wrong','Second is a question'], ans:0, hint:'跟……一样: 比较两者相等程度; 和……都: 分别描述两者都具有的特质' },
+    { type:'mc', stem:'Culture: 汉字的艺术 — which Chinese dynasty created the first standardised script?', choices:['秦朝 (Qin Dynasty — 221 BC, 小篆 seal script)','汉朝 (Han Dynasty)','唐朝 (Tang Dynasty)','明朝 (Ming Dynasty)'], ans:0, hint:'秦始皇 unified China\'s writing system — 书同文 (same script); 小篆=seal script; HSK level cultural knowledge' },
+    { type:'fill', stem:'Express a comparison of equality: <span class="cn">阿拉伯书法＿＿＿中国书法一样，都是很美的艺术。</span>', ans:['跟'], hint:'阿拉伯书法跟中国书法一样=Arabic calligraphy is as beautiful as Chinese calligraphy' },
+    { type:'mc', stem:'HSK4 grammar: 可能补语2 动词+得/不了. Which sentence uses this correctly?', choices:['这么多字，我一天学不了。(So many characters, I can\'t learn them all in one day)','我学不了汉字好。','这些字学不了以前。','一天我学了不。'], ans:0, hint:'动词+不了=cannot accomplish (potential complement); 学不了=cannot finish learning' },
+    { type:'mc', stem:'The comparison A跟B一样+形容词 can be negated as A跟B不一样. What does this mean?', choices:['A is different from B (not the same)','A is worse than B','A is better than B','A and B are both the same'], ans:0, hint:'A跟B不一样=A is different from B; 不一样=different; opposite of 一样=same' },
+    { type:'reading',
+      passage:'小明给班里同学做了一个关于汉字艺术的介绍。他说：「很多人觉得汉字难，但是如果你把汉字当画来看，就会发现写汉字跟画画一样有趣。比如，「木」代表树木，两个「木」在一起就是「林」，三个「木」就是「森」！」阿里听了非常惊讶：「原来汉字这么有逻辑！以前我觉得汉字跟字母一样，只是符号，现在才明白它们其实是一种艺术。」小明说：「对，每个汉字都像一幅画，学汉字也是在了解中国的历史和文化！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What example does Xiao Ming give about how characters combine?',
+      choices:['木=tree, 木+木=林 (grove), 木+木+木=森 (forest)','One stroke makes all characters','Numbers become characters','Characters come from the alphabet'],
+      ans:0, hint:'「木」代表树木，两个「木」在一起就是「林」，三个「木」就是「森」' },
+    { type:'reading',
+      passage:'小明给班里同学做了一个关于汉字艺术的介绍。他说：「很多人觉得汉字难，但是如果你把汉字当画来看，就会发现写汉字跟画画一样有趣。比如，「木」代表树木，两个「木」在一起就是「林」，三个「木」就是「森」！」阿里听了非常惊讶：「原来汉字这么有逻辑！以前我觉得汉字跟字母一样，只是符号，现在才明白它们其实是一种艺术。」小明说：「对，每个汉字都像一幅画，学汉字也是在了解中国的历史和文化！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali realise about Chinese characters?',
+      choices:['They have logic — they are actually a form of art, not just symbols','They are too difficult to learn','They are exactly like Arabic letters','He does not find them interesting'],
+      ans:0, hint:'原来汉字这么有逻辑！……它们其实是一种艺术' },
+    { type:'reading',
+      passage:'小明给班里同学做了一个关于汉字艺术的介绍。他说：「很多人觉得汉字难，但是如果你把汉字当画来看，就会发现写汉字跟画画一样有趣。比如，「木」代表树木，两个「木」在一起就是「林」，三个「木」就是「森」！」阿里听了非常惊讶：「原来汉字这么有逻辑！以前我觉得汉字跟字母一样，只是符号，现在才明白它们其实是一种艺术。」小明说：「对，每个汉字都像一幅画，学汉字也是在了解中国的历史和文化！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'According to Xiao Ming, what else does learning characters teach you?',
+      choices:['Chinese history and culture (中国的历史和文化)','Only grammar rules','Stroke order only','Nothing beyond writing'],
+      ans:0, hint:'每个汉字都像一幅画，学汉字也是在了解中国的历史和文化！' },
+    { type:'reading',
+      passage:'小明给班里同学做了一个关于汉字艺术的介绍。他说：「很多人觉得汉字难，但是如果你把汉字当画来看，就会发现写汉字跟画画一样有趣。比如，「木」代表树木，两个「木」在一起就是「林」，三个「木」就是「森」！」阿里听了非常惊讶：「原来汉字这么有逻辑！以前我觉得汉字跟字母一样，只是符号，现在才明白它们其实是一种艺术。」小明说：「对，每个汉字都像一幅画，学汉字也是在了解中国的历史和文化！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What approach does Xiao Ming suggest for learning characters?',
+      choices:['Think of each character as a painting (把汉字当画来看)','Memorise by repetition only','Study stroke order only','Read pinyin instead'],
+      ans:0, hint:'如果你把汉字当画来看，就会发现写汉字跟画画一样有趣' },
+    { type:'hots',
+      stem:'Chinese characters (汉字) are pictographic and carry visual meaning. Arabic calligraphy is also considered an art form. <span class="cn">书写本身就是艺术。</span> Compare Chinese characters and Arabic script as art forms. What does writing as art tell us about a culture\'s values? Could learning to write Chinese characters change how you see the Arabic alphabet?',
+      prompts:['Use 跟……一样 to compare Chinese and Arabic writing as art forms.','汉字 came from pictures (象形). Does Arabic script also have visual/aesthetic traditions? How?','If a Chinese student told you "writing Arabic is as artistic as Chinese calligraphy" — would you agree? Why?'],
+      hint:'Use 跟……一样, 好像, 以前, 忘记 in your response.' },
+  ]},
+]},
+
+// LESSON 5 · 只要你努力，就一定能学好。条件 / Conditions
+{ id:'4B-L5', num:'Lesson 5', title:'只要你努力，就一定能学好。Conditions', cn:'条件',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">只要你努力，就一定能学好。</span> means:', choices:['As long as you work hard, you will definitely learn well.','If you are lucky, you will learn well.','Only if you go to school will you learn.','You must work hard or you will not learn.'], ans:0, hint:'只要……就……=as long as…then…; 只要=as long as; 就=then; 一定=definitely' },
+    { type:'mc', stem:'<span class="cn">只要……就……</span> expresses:', choices:['A sufficient condition (as long as A, then B)','A necessary condition (only if A)','A contrast (although A, B)','A cause (because A, B)'], ans:0, hint:'只要……就……=sufficient condition: A is enough to guarantee B; HSK3 条件复句' },
+    { type:'mc', stem:'<span class="cn">表扬</span> means:', choices:['to praise / to commend','to criticise','to ignore','to compare'], ans:0, hint:'表扬=to praise/commend; 老师表扬了他=teacher praised him' },
+    { type:'mc', stem:'<span class="cn">配音</span> means:', choices:['dubbing / voice-over','background music','sound effects','subtitles'], ans:0, hint:'配音=to dub/do voice-over; 配=match/add; 音=sound; 给电影配音=dub a film' },
+    { type:'mc', stem:'<span class="cn">轻松</span> means:', choices:['relaxed / easy / effortless','difficult','serious','boring'], ans:0, hint:'轻松=relaxed/easy/light-hearted; 轻=light; 松=loose; 感觉很轻松=feels easy' },
+    { type:'mc', stem:'Which correctly uses 只要……就……?', choices:['只要每天练习，就能说好中文。','只要你每天，就练习说好中文。','你只要说好中文，就每天练习。','只要就每天练习说好中文。'], ans:0, hint:'只要+condition, 就+result; 只要每天练习，就能说好中文' },
+    { type:'fill', stem:'Complete: <span class="cn">＿＿＿你认真听，就能听懂这首歌。</span>', ans:['只要'], hint:'只要=as long as; introduces the sufficient condition' },
+    { type:'match', stem:'Match conditions to results', left:['只要努力','只要坚持','只要多听','只要多说'], right:['就能成功','就能进步','就能听懂','就能说流利'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'只要……就……: sufficient conditions for language learning success' },
+    { type:'mc', stem:'<span class="cn">进步</span> means:', choices:['progress / improvement','effort','difficulty','result'], ans:0, hint:'进步=progress/improvement; 你进步很快=you improved very quickly' },
+    { type:'fill', stem:'Encourage with 只要: <span class="cn">＿＿＿你不放弃，就＿＿＿能成功！</span>', ans:['只要','一定'], hint:'只要……就一定……=as long as you do not give up, you will definitely succeed' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">只要你努力，就一定能学好</span> — grammatically, this is a:', choices:['条件复句 (conditional compound sentence: 只要……就……)','假设复句 (hypothetical: 如果……就……)','因果复句 (causal: 因为……所以……)','转折复句 (concessive: 虽然……但是……)'], ans:0, hint:'HSK3: 只要……就……=条件复句 (sufficient condition); 如果: hypothetical condition' },
+    { type:'mc', stem:'Difference between <span class="cn">只要……就……</span> and <span class="cn">只有……才……</span>:', choices:['只要: sufficient condition (A is enough); 只有: necessary condition (A is the only way)','They are identical','只有 is stronger','只要 is more formal'], ans:0, hint:'只要: A suffices for B; 只有: B requires A (no other way); HSK3 条件复句' },
+    { type:'fill', stem:'Complete: <span class="cn">只有每天坚持练习，＿＿＿能真正学好中文。</span>', ans:['才'], hint:'只有……才……=only if…then…; 才 in the result clause (necessary condition)' },
+    { type:'mc', stem:'Culture: 中国风动画电影 (Chinese-style animation films). What makes them distinctively Chinese?', choices:['They use traditional Chinese art styles, myths, and values — 中国传统文化元素','They are identical to Disney animation','They always feature dragons','They were invented in 2020'], ans:0, hint:'国风动画: 水墨风格, 传统神话, 武侠故事 — e.g. 《大圣归来》《哪吒》combine traditional art with modern storytelling' },
+    { type:'mc', stem:'<span class="cn">配音</span> in Chinese animated films reflects:', choices:['Chinese voice actors bringing characters to life in Mandarin — making content accessible for learners','Animation does not need voice acting','All animation is silent','Only foreign films are dubbed'], ans:0, hint:'配音演员 give voice to animated characters; 用中文配音=dubbing in Chinese helps learners hear authentic speech' },
+    { type:'mc', stem:'Which uses 只要……就 INCORRECTLY?', choices:['只要你高兴就，我也高兴。','只要你努力，就能成功。','只要有机会，就要多说中文。','只要认真，就能学好。'], ans:0, hint:'就 must come directly before the result verb/adjective, not after; 就，我也高兴 is wrong word order' },
+    { type:'fill', stem:'Express a sufficient condition: <span class="cn">＿＿＿你喜欢中国动画，就可以从中学到很多中文。</span>', ans:['只要'], hint:'只要=as long as; if you like Chinese animation, you can learn much Chinese from it' },
+    { type:'match', stem:'Match 只要/只有 sentences to meanings', left:['只要有手机，就能看视频。','只有努力，才能成功。','只要你来，我就高兴。','只有坚持，才会进步。'], right:['As long as you have a phone, you can watch videos','Only hard work leads to success','As long as you come, I will be happy','Only persistence leads to progress'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'只要=sufficient; 只有=necessary; both are conditional structures' },
+    { type:'reading',
+      passage:'法蒂玛最近在看中国风动画电影，她发现电影里的中文配音非常清晰，对学中文帮助极大。她告诉老师：「我发现只要每天看一段中国动画，就能学到很多新词！」老师表扬她说：「你进步很快！只要你坚持这样学，不用多久就能说一口流利的中文。」阿里听了很羡慕，他说：「我要向你学习！只要方法对，学中文就不难！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima discover about Chinese animation?',
+      choices:['Watching animation daily helps her learn many new words','Animation is too fast to understand','She cannot understand the dubbing','It is only useful for children'],
+      ans:0, hint:'只要每天看一段中国动画，就能学到很多新词！' },
+    { type:'reading',
+      passage:'法蒂玛最近在看中国风动画电影，她发现电影里的中文配音非常清晰，对学中文帮助极大。她告诉老师：「我发现只要每天看一段中国动画，就能学到很多新词！」老师表扬她说：「你进步很快！只要你坚持这样学，不用多久就能说一口流利的中文。」阿里听了很羡慕，他说：「我要向你学习！只要方法对，学中文就不难！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does the teacher predict for Fatima?',
+      choices:['As long as she persists, she will speak fluent Chinese soon','She needs to study harder','Her method is wrong','She should use textbooks instead'],
+      ans:0, hint:'只要你坚持这样学，不用多久就能说一口流利的中文' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Compare <span class="cn">只要努力就能成功</span> vs <span class="cn">如果努力就能成功</span>. What is different?', choices:['只要: certainty (sufficient condition — definitely); 如果: hypothetical (if, maybe)','Identical meaning','如果 is stronger','只要 is only for commands'], ans:0, hint:'只要: 充分条件 (certain: A guarantees B); 如果: 假设 (hypothetical: IF A, then B, not certain)' },
+    { type:'mc', stem:'Culture: 中国风动画 films like 《哪吒之魔童降世》 succeeded globally because:', choices:['They combined traditional Chinese mythology with modern storytelling and stunning visuals','They were identical to American animations','They had English dialogue','They avoided Chinese cultural elements'], ans:0, hint:'《哪吒》2019: traditional 封神榜 mythology + modern animation + subversive themes = global success' },
+    { type:'fill', stem:'Write an encouragement: <span class="cn">只要你不放弃，就＿＿＿能实现你的梦想。</span>', ans:['一定','肯定'], hint:'一定/肯定=definitely/certainly; 只要……就一定……=as long as…definitely…' },
+    { type:'mc', stem:'The HSK4 grammar pattern <span class="cn">不管……都/也……</span> means:', choices:['No matter what… still/also… (unconditional concessive)','As long as A then B','Because A therefore B','Although A but B'], ans:0, hint:'不管……都……=HSK4 条件复句: no matter what the condition, the result is the same' },
+    { type:'mc', stem:'Which correctly uses 不管……都……?', choices:['不管多难，我都要学好中文。','不管我都多难学好中文。','我不管都学好中文多难。','不管学好中文多难都。'], ans:0, hint:'不管+condition, 都+result; 不管多难，我都要学好=no matter how hard, I must learn well' },
+    { type:'reading',
+      passage:'班里举行了一个中文学习分享会。小明介绍了自己的学习方法：「我发现学中文就像练武术，只要每天坚持，就一定会有进步。我开始的时候也觉得很难，但是只要不放弃，就一定能学好。」法蒂玛补充说：「对！不管多忙，我都会每天看十分钟中国风动画，配音很清晰，学起来轻松极了。」阿里说：「我以前觉得中文难死了，但是现在用了对的方法，感觉越来越有趣了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Xiao Ming compare learning Chinese to?',
+      choices:['Practising martial arts (练武术) — requires daily persistence','Playing a sport','Writing an essay','Painting a picture'],
+      ans:0, hint:'学中文就像练武术，只要每天坚持，就一定会有进步' },
+    { type:'reading',
+      passage:'班里举行了一个中文学习分享会。小明介绍了自己的学习方法：「我发现学中文就像练武术，只要每天坚持，就一定会有进步。我开始的时候也觉得很难，但是只要不放弃，就一定能学好。」法蒂玛补充说：「对！不管多忙，我都会每天看十分钟中国风动画，配音很清晰，学起来轻松极了。」阿里说：「我以前觉得中文难死了，但是现在用了对的方法，感觉越来越有趣了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima do every day no matter how busy she is?',
+      choices:['Watch 10 minutes of Chinese-style animation (不管多忙，都看十分钟动画)','Read a Chinese textbook','Write characters 100 times','Practise with a tutor'],
+      ans:0, hint:'不管多忙，我都会每天看十分钟中国风动画' },
+    { type:'reading',
+      passage:'班里举行了一个中文学习分享会。小明介绍了自己的学习方法：「我发现学中文就像练武术，只要每天坚持，就一定会有进步。我开始的时候也觉得很难，但是只要不放弃，就一定能学好。」法蒂玛补充说：「对！不管多忙，我都会每天看十分钟中国风动画，配音很清晰，学起来轻松极了。」阿里说：「我以前觉得中文难死了，但是现在用了对的方法，感觉越来越有趣了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'How does Ali describe Chinese now compared to before?',
+      choices:['Before: impossibly hard; now: getting more and more interesting with the right method','It is still very difficult','He gave up learning','He finds it as hard as before'],
+      ans:0, hint:'我以前觉得中文难死了，但是现在用了对的方法，感觉越来越有趣了' },
+    { type:'reading',
+      passage:'班里举行了一个中文学习分享会。小明介绍了自己的学习方法：「我发现学中文就像练武术，只要每天坚持，就一定会有进步。我开始的时候也觉得很难，但是只要不放弃，就一定能学好。」法蒂玛补充说：「对！不管多忙，我都会每天看十分钟中国风动画，配音很清晰，学起来轻松极了。」阿里说：「我以前觉得中文难死了，但是现在用了对的方法，感觉越来越有趣了！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima say about the animation dubbing?',
+      choices:['Very clear — learning from it feels extremely easy (轻松极了)','Too fast to understand','Not useful for learning','She prefers reading'],
+      ans:0, hint:'配音很清晰，学起来轻松极了' },
+    { type:'hots',
+      stem:'中国风动画 like 《哪吒》 uses traditional Chinese culture to tell universal stories. <span class="cn">只要故事好，就能打动所有人。</span> Can animation be a tool for cross-cultural understanding? What Chinese animated film would you recommend to your Emirati friends, and how would you explain its cultural significance?',
+      prompts:['What elements of 中国风动画 do you find most interesting or relatable from an Emirati perspective?','只要……就……: What conditions would make Chinese animation even more appealing to international audiences?','Compare how Disney (花木兰) and Chinese filmmakers (哪吒) tell Chinese stories differently. Which is more authentic?'],
+      hint:'Use 只要……就……, 不管……都……, 轻松, 配音 in your response.' },
+  ]},
+]},
+
+// LESSON 6 · 有空的时候我也看看。计划 / Plans
+{ id:'4B-L6', num:'Lesson 6', title:'有空的时候我也看看。Plans', cn:'计划',
+  tiers:[
+  { qs:[
+    { type:'mc', stem:'<span class="cn">有空的时候我也看看。</span> means:', choices:['When I have free time, I will take a look too.','I always watch when I am free.','I never have time to watch.','I watched it when I was free.'], ans:0, hint:'有空的时候=when (I) have free time; 也=also/too; 看看=take a look (V+V reduplication)' },
+    { type:'mc', stem:'<span class="cn">有空的时候</span> functions as:', choices:['时间状语 (time adverbial clause — when there is free time)','主语 (subject)','宾语 (object)','谓语 (predicate)'], ans:0, hint:'有空的时候=when free; 时间状语 comes before the main predicate in Chinese' },
+    { type:'mc', stem:'<span class="cn">小说</span> means:', choices:['novel / fiction','newspaper','magazine','comic book'], ans:0, hint:'小说=novel/fiction; 看小说=read a novel; 小=small, 说=speak/story' },
+    { type:'mc', stem:'<span class="cn">有时候</span> means:', choices:['sometimes','always','never','often'], ans:0, hint:'有时候=sometimes; 有时候我看书=sometimes I read books' },
+    { type:'mc', stem:'<span class="cn">推荐</span> means:', choices:['to recommend','to find','to buy','to borrow'], ans:0, hint:'推荐=to recommend; 我推荐这本书=I recommend this book' },
+    { type:'mc', stem:'Which sentence correctly uses 有空的时候?', choices:['有空的时候，我喜欢看漫画。','我有空的时候喜欢漫画看。','有空我时候看漫画。','我喜欢有空的时候漫画看。'], ans:0, hint:'时间状语+comma+main clause; 有空的时候，我喜欢看漫画' },
+    { type:'fill', stem:'Complete: <span class="cn">你有空的时候，可以去看看那部中国电影，＿＿＿很精彩！</span>', ans:['非常','真的'], hint:'非常/真的=very/really; recommending a film' },
+    { type:'match', stem:'Match reading materials to Chinese', left:['小说','杂志','漫画','电子书'], right:['novel/fiction','magazine','comic book','e-book'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Types of reading material from this lesson' },
+    { type:'mc', stem:'<span class="cn">无聊</span> means:', choices:['bored / boring','tired','hungry','busy'], ans:0, hint:'无聊=bored/boring; 我很无聊=I am bored; 无=without, 聊=chat/interest' },
+    { type:'fill', stem:'Make a plan: <span class="cn">放假的时候，我打算看几本中文小说，有时候＿＿＿看看中国电影。</span>', ans:['也'], hint:'也=also/too; 有时候也看=sometimes also watch' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'<span class="cn">有空的时候我也看看</span> — 看看 is a reduplication. What effect does this have?', choices:['Softens the action (take a casual look) and suggests a light/relaxed intention','Makes the action stronger','Indicates past tense','Creates a question'], ans:0, hint:'动词重叠: 看看=have a look (casual, brief, relaxed intention); softens the commitment' },
+    { type:'mc', stem:'<span class="cn">有空的时候</span> vs <span class="cn">如果有空</span>. What is different?', choices:['有空的时候=when there is time (anticipated); 如果有空=if there is time (conditional, uncertain)','They are identical','如果 is more formal','有空的时候 is hypothetical'], ans:0, hint:'时候-clause: assumes the time will come; 如果: uncertain condition; subtle difference in certainty' },
+    { type:'fill', stem:'Create a plan: <span class="cn">我打算睡觉前看看中文小说，有时候＿＿＿听听中文歌。</span>', ans:['也'], hint:'也=also; 有时候也听听=sometimes also listen (reduplication for casual/light action)' },
+    { type:'mc', stem:'Culture: 从龟甲兽骨到电子屏幕 (from oracle bones to electronic screens) — this progression of Chinese writing reflects:', choices:['Chinese writing has evolved through 3000+ years: 甲骨文→金文→篆书→隶书→楷书→数字化','Chinese writing was invented in modern times','Writing only changed once in history','Electronic writing is inferior to handwriting'], ans:0, hint:'汉字演变: 甲骨文(oracle bones, 商朝)→…→楷书(standard script)→数字时代 — 3000+ years of evolution' },
+    { type:'mc', stem:'<span class="cn">精彩</span> means:', choices:['wonderful / brilliant / spectacular','ordinary','difficult','long'], ans:0, hint:'精彩=wonderful/brilliant; 精彩的表演=brilliant performance; 这部电影很精彩' },
+    { type:'mc', stem:'Which sentence uses 有时候 correctly?', choices:['她有时候看英文小说，有时候看中文小说。','她有时候的书看。','有时候她看书的。','她看书有时候。'], ans:0, hint:'有时候+verb; can be at beginning or after subject; 有时候A，有时候B=sometimes A, sometimes B' },
+    { type:'fill', stem:'Make plans for reading: <span class="cn">有空的时候我想看看电子书，或者看看漫画，＿＿＿很轻松！</span>', ans:['感觉','都'], hint:'感觉很轻松=feels very relaxed; 都很轻松=all very relaxing' },
+    { type:'match', stem:'Match time expressions to activities', left:['有空的时候','无聊的时候','睡觉前','放假的时候'], right:['when there is free time','when bored','before sleeping','during the holiday'], pairs:[[0,0],[1,1],[2,2],[3,3]], hint:'Time expressions for making plans and describing habits' },
+    { type:'reading',
+      passage:'老师问同学们：「你们有空的时候喜欢看什么？」阿里说：「我有空的时候喜欢看漫画，有时候也看中文短视频，感觉比看书轻松多了！」法蒂玛说：「我喜欢看电子书，有时候看小说，有时候看杂志。我觉得通过看中文小说可以学到很多地道的中文。」小明说：「我推荐大家看中国风动画，有空的时候看看，既轻松又能学中文，很有趣的！」老师说：「大家都很棒！只要有好的方法，就能轻松学好中文。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali do in his free time?',
+      choices:['Reads comics and sometimes watches Chinese short videos','Only studies from textbooks','Plays sports','Watches long films'],
+      ans:0, hint:'有空的时候喜欢看漫画，有时候也看中文短视频' },
+    { type:'reading',
+      passage:'老师问同学们：「你们有空的时候喜欢看什么？」阿里说：「我有空的时候喜欢看漫画，有时候也看中文短视频，感觉比看书轻松多了！」法蒂玛说：「我喜欢看电子书，有时候看小说，有时候看杂志。我觉得通过看中文小说可以学到很多地道的中文。」小明说：「我推荐大家看中国风动画，有空的时候看看，既轻松又能学中文，很有趣的！」老师说：「大家都很棒！只要有好的方法，就能轻松学好中文。」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima say about reading Chinese novels?',
+      choices:['You can learn authentic Chinese (地道的中文) through novels','Novels are too difficult','She prefers magazines to novels','Novels are boring'],
+      ans:0, hint:'通过看中文小说可以学到很多地道的中文' },
+  ]},
+  { qs:[
+    { type:'mc', stem:'Grammatical analysis: <span class="cn">有空的时候我也看看</span> — what structures are used?', choices:['时间状语从句 (时候-clause) + 动词重叠 (V reduplication) + 关联副词也','简单陈述句 (simple statement)','条件复句 (conditional compound)','比较句 (comparison sentence)'], ans:0, hint:'有空的时候=时间状语; 也=关联副词; 看看=动词重叠; three grammar points in one sentence' },
+    { type:'mc', stem:'Culture: 从龟甲兽骨到电子屏幕 — the digital transformation of Chinese writing means:', choices:['Reading and writing Chinese now happens across devices and platforms (电子书, 短视频, 微电影)','Chinese characters are no longer used','Only handwriting is valued','Digital Chinese is different from written Chinese'], ans:0, hint:'数字化汉字: WeChat, 微博, 抖音, 电子书 — Chinese writing thrives in the digital age' },
+    { type:'fill', stem:'Describe reading habits: <span class="cn">我＿＿＿看中文小说，有时候也刷刷短视频。</span>', ans:['有空的时候'], hint:'有空的时候=when there is free time; time clause before main clause' },
+    { type:'mc', stem:'The HSK4 grammar 说不定 (shuō bu dìng) means:', choices:['maybe / perhaps (used when the speaker is uncertain)','definitely','never','I don\'t know how to say it'], ans:0, hint:'说不定=maybe/perhaps; HSK4 固定短语; 说不定他来=perhaps he will come' },
+    { type:'mc', stem:'<span class="cn">有空的时候我也看看</span> — the 也 implies:', choices:['The speaker does this in addition to other activities (also/too)','They always watch','They are forced to watch','They prefer not to watch'], ans:0, hint:'也=also/too; implies the speaker has other activities and adds this as another' },
+    { type:'reading',
+      passage:'法蒂玛正在向阿里推荐一本中文小说：「你有空的时候，可以看看这本书，故事精彩极了！」阿里说：「好啊！我有空的时候一般看漫画，说不定也可以试试看小说。」法蒂玛说：「这本书把古代中国的故事写得非常生动，就像在看电影一样。而且通过看小说，你能学到很多地道的中文表达，比课本里的更有趣！」阿里说：「好，那有空的时候我也看看！你推荐的我一般都不会失望的！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Fatima recommend to Ali?',
+      choices:['A Chinese novel with an extremely wonderful story (故事精彩极了)','A Chinese film','A Chinese textbook','A language learning app'],
+      ans:0, hint:'你有空的时候，可以看看这本书，故事精彩极了！' },
+    { type:'reading',
+      passage:'法蒂玛正在向阿里推荐一本中文小说：「你有空的时候，可以看看这本书，故事精彩极了！」阿里说：「好啊！我有空的时候一般看漫画，说不定也可以试试看小说。」法蒂玛说：「这本书把古代中国的故事写得非常生动，就像在看电影一样。而且通过看小说，你能学到很多地道的中文表达，比课本里的更有趣！」阿里说：「好，那有空的时候我也看看！你推荐的我一般都不会失望的！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali usually read in his free time?',
+      choices:['Comics (漫画)','Novels','Magazines','Textbooks'],
+      ans:0, hint:'我有空的时候一般看漫画' },
+    { type:'reading',
+      passage:'法蒂玛正在向阿里推荐一本中文小说：「你有空的时候，可以看看这本书，故事精彩极了！」阿里说：「好啊！我有空的时候一般看漫画，说不定也可以试试看小说。」法蒂玛说：「这本书把古代中国的故事写得非常生动，就像在看电影一样。而且通过看小说，你能学到很多地道的中文表达，比课本里的更有趣！」阿里说：「好，那有空的时候我也看看！你推荐的我一般都不会失望的！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'How does Fatima describe the book\'s content?',
+      choices:['Written vividly — like watching a film (像在看电影一样)','Dry and academic','Full of grammar exercises','About modern China only'],
+      ans:0, hint:'把古代中国的故事写得非常生动，就像在看电影一样' },
+    { type:'reading',
+      passage:'法蒂玛正在向阿里推荐一本中文小说：「你有空的时候，可以看看这本书，故事精彩极了！」阿里说：「好啊！我有空的时候一般看漫画，说不定也可以试试看小说。」法蒂玛说：「这本书把古代中国的故事写得非常生动，就像在看电影一样。而且通过看小说，你能学到很多地道的中文表达，比课本里的更有趣！」阿里说：「好，那有空的时候我也看看！你推荐的我一般都不会失望的！」',
+      passageLabel:'Reading · 阅读理解',
+      stem:'What does Ali say about Fatima\'s recommendations in general?',
+      choices:['He is generally never disappointed by her recommendations','He rarely follows them','He needs to check first','She always recommends boring things'],
+      ans:0, hint:'你推荐的我一般都不会失望的！' },
+    { type:'hots',
+      stem:'Chinese writing has evolved from oracle bones (甲骨文) to e-books and short videos. <span class="cn">从龟甲兽骨到电子屏幕，文字的载体变了，但文化没有变。</span> Do you think reading novels is more valuable than watching short videos for language learning? What role does 有空的时候 (leisure time) play in language acquisition? How do you use your free time to connect with Chinese culture?',
+      prompts:['Compare reading a Chinese novel vs watching a Chinese short video for language learning. What can each teach you?','有空的时候 implies informal, self-directed learning. Is this more effective than formal study? Why?','From oracle bones to digital screens — technology changed writing. How has technology changed YOUR relationship with Chinese (e.g. pinyin input, translation apps, Chinese social media)?'],
+      hint:'Use 有空的时候, 有时候, 推荐, 精彩, 说不定 in your response.' },
+  ]},
+]},
+
+]; // END LESSONS
+
+
+
+
+let selectedLesson = 0, selectedTier = 0;
+let currentQs = [], qIndex = 0, score = 0;
+let timerInterval = null, secondsLeft = 900;
+let responses = []; // stores {userIdx/userText/correct/...} per question
+
+// ── Build Setup UI ──
+function buildSetup() {
+  // Lesson cards are hard-coded in HTML — no need to generate them
+  // Only populate the mobile dropdown
+  const sel = document.getElementById('lessonSelect');
+  if (sel) {
+    sel.innerHTML = LESSONS.map((l, i) =>
+      `<option value="${i}">${l.num} · ${l.cn} (${l.title})</option>`
+    ).join('');
+    sel.value = '0';
+  }
+}
+
+function selectLesson(i) {
+  selectedLesson = i;
+  document.querySelectorAll('.lesson-card').forEach((el,j) => el.classList.toggle('active', j===i));
+}
+
+function setTier(i) {
+  selectedTier = i;
+  [0,1,2].forEach(j => {
+    const el = document.getElementById(`tc${j}`);
+    el.className = `tier-card ${'t1 t2 t3'.split(' ')[j]}${j===i?' active':''}`;
+  });
+}
+
+// ── Quiz Logic ──
+function startQuiz() {
+  const lesson = LESSONS[selectedLesson];
+  // Deep-clone questions so _rot / _choices don\'t persist across retries
+  currentQs = lesson.tiers[selectedTier].qs.map(q => Object.assign({}, q));
+  qIndex = 0; score = 0;
+  responses = new Array(currentQs.length).fill(null);
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('studentInfoScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'block';
+  const tierColors = ['tb-t1','tb-t2','tb-t3'];
+  const tierNames = ['Tier 1 · 迈向掌握','Tier 2 · 达到掌握','Tier 3 · 深度掌握'];
+  document.getElementById('qBadge').className = 'tier-badge ' + tierColors[selectedTier];
+  document.getElementById('qBadge').textContent = tierNames[selectedTier];
+  document.getElementById('progressFill').className = 'progress-fill ' + ['pf-t1','pf-t2','pf-t3'][selectedTier];
+  secondsLeft = 900;
+  startTimer();
+  renderQuestion();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  updateTimer();
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    updateTimer();
+    if (secondsLeft <= 0) { clearInterval(timerInterval); showResult(); }
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = Math.floor(secondsLeft/60), s = secondsLeft%60;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  const w = document.getElementById('timerWrap');
+  w.className = 'timer-wrap' + (secondsLeft<=120?' timer-urgent':secondsLeft<=240?' timer-warn':'');
+}
+
+function renderQuestion() {
+  const q = currentQs[qIndex];
+  document.getElementById('qCounter').textContent = `${qIndex+1} / ${currentQs.length}`;
+  const pct = (qIndex / currentQs.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  const mount = document.getElementById('qMount');
+
+  // For each mc/reading question, rotate choices so correct answer isn\'t always A
+  // We use a per-question rotation stored in q._rot (set once, stable per session)
+  if ((q.type === 'mc' || q.type === 'reading') && q._rot === undefined) {
+    // Assign rotation based on question index to spread answers evenly
+    q._rot = qIndex % 4;
+    const rot = q._rot;
+    // Rotate choices array so correct answer lands at position rot
+    const origAns = q.ans; // 0 = originally first choice is correct
+    // Build new order: put correct at position rot, others fill remaining slots
+    const newChoices = [];
+    const others = q.choices.filter((_, i) => i !== origAns);
+    for (let i = 0; i < 4; i++) {
+      if (i === rot) newChoices.push(q.choices[origAns]);
+      else newChoices.push(others.shift());
+    }
+    q._choices = newChoices;
+    q._ans = rot;
+  }
+
+  const typeLabels = {
+    mc: 'Multiple choice · 选择题',
+    fill: 'Fill in · 填空题',
+    match: 'Match · 连线题',
+    reading: 'Reading comprehension · 阅读理解',
+    hots: 'Critical thinking · 批判性思维'
+  };
+
+  let html = `<div class="q-card">
+    <div class="q-type-tag">${typeLabels[q.type] || q.type}</div>`;
+
+  // Reading passage with pinyin toggle
+  if (q.type === 'reading') {
+    const pid = `pinyin_${qIndex}`;
+    // Build passage with ruby markup for pinyin version
+    const passageWithPinyin = buildPassageWithPinyin(q.passage);
+    html += `<div class="pinyin-toggle-row">
+      <span class="reading-label" style="margin:0;">${q.passageLabel || 'Reading · 阅读理解'}</span>
+      <span style="flex:1"></span>
+      <span class="pinyin-toggle-label">拼音</span>
+      <label class="pinyin-switch">
+        <input type="checkbox" id="${pid}" onchange="togglePassagePinyin(this,'passage_${qIndex}')">
+        <span class="pinyin-slider"></span>
+      </label>
+    </div>
+    <div class="reading-passage passage-nopinyin" id="passage_${qIndex}">${passageWithPinyin}</div>${buildVocabGloss(q.passage)}`;
+  }
+
+  // HOTS box
+  if (q.type === 'hots') {
+    html += `<div class="hots-box">
+      <div class="hots-label">Critical / Creative Thinking · 批判性思维</div>
+      <div class="q-stem">${q.stem}</div>
+      <div class="hots-prompts">
+        ${q.prompts.map(p => `<div class="hots-prompt">💡 ${p}</div>`).join('')}
+      </div>
+    </div>
+    <div class="hint-toggle" onclick="toggleHint(this,'hint_${qIndex}')">
+      <span>💡 Show hint · 查看提示</span><span class="ht-arrow">▼</span>
+    </div>
+    <div class="hint-body" id="hint_${qIndex}">${q.hint}</div>
+    <textarea class="hots-open-input" id="hotsInput" placeholder="Write your thoughts here (minimum 30 characters) · 在这里写下你的想法（至少30个字符）…"></textarea>
+    <button class="hots-submit-btn" onclick="submitHOTS()">Submit · 提交</button>
+    <div class="hots-submitted" id="hotsSubmitted">✓ Response recorded · 已记录</div>`;
+  } else {
+    html += `<div class="q-stem">${q.stem}</div>`;
+    html += `<div class="hint-toggle" onclick="toggleHint(this,'hint_${qIndex}')">
+      <span>💡 Show hint · 查看提示</span><span class="ht-arrow">▼</span>
+    </div>
+    <div class="hint-body" id="hint_${qIndex}">${q.hint}</div>`;
+  }
+
+  if (q.type === 'mc' || q.type === 'reading') {
+    const keys = ['A','B','C','D'];
+    const displayChoices = q._choices || q.choices;
+    const displayAns = (q._ans !== undefined) ? q._ans : q.ans;
+    html += `<div class="options-grid">` + displayChoices.map((c,i) =>
+      `<button class="opt-btn" id="opt${i}" onclick="answerMC(${i},${displayAns})">
+        <span class="opt-key">${keys[i]}</span><span class="opt-text">${c}</span>
+      </button>`).join('') + `</div>`;
+  } else if (q.type === 'fill') {
+    html += `<div class="fill-wrap">
+      <input class="fill-input" id="fillIn" placeholder="Type your answer here · 在此输入答案" onkeydown="if(event.key==='Enter')checkFill()">
+      <button class="submit-btn" onclick="checkFill()">提交 Submit</button>
+    </div>`;
+  } else if (q.type === 'match') {
+    const shuffled = [...q.right].sort(() => Math.random() - .5);
+    html += `<div class="match-wrap">
+      <div><div class="match-col-label">Chinese 中文</div><div class="match-col">` +
+      q.left.map((l,i) => `<div class="match-item" id="ml${i}" onclick="selectMatchLeft(${i})">${l}</div>`).join('') +
+      `</div></div><div><div class="match-col-label">English 英文</div><div class="match-col">` +
+      shuffled.map((r,i) => `<div class="match-item" id="mr${i}" onclick="selectMatchRight(${i},'${r.replace(/'/g,"\\'")}')\" data-val="${r.replace(/"/g,'&quot;')}">${r}</div>`).join('') +
+      `</div></div></div><button class="match-check-btn" onclick="checkMatch()">Check 检查</button>`;
+    window._shuffled = shuffled; window._matchCorrect = {}; window._matchPairs = {}; window._matchSelected = { l:null, r:null };
+  }
+
+  if (q.type !== 'hots') {
+    html += `<div class="feedback" id="fb"></div>`;
+  }
+
+  html += `</div>
+  <button class="next-btn" id="nextBtn" onclick="nextQ()">${qIndex < currentQs.length-1 ? '下一题 Next →' : '查看成绩 See results →'}</button>`;
+  mount.innerHTML = html;
+}
+
+// ── PINYIN DICTIONARY — word-level, for 1A reading passages ──────
+const PINYIN_DICT = {
+  // ── Names ─────────────────────────────────────────────────────
+  '小明':'Xiǎomíng','小红':'Xiǎohóng','小华':'Xiǎohuá','小丽':'Xiǎolì',
+  '阿里':'Ālǐ','哈桑':'Hāsāng','法蒂玛':'Fǎdìmǎ','哈立德':'Hālìdé','玛丽亚':'Mǎlìyà',
+  '布吉哈利法':'Bùjíhālìfǎ',
+  // ── Countries & cities ────────────────────────────────────────
+  '中国人':'Zhōngguórén','阿联酋人':'Āliánqiúrén',
+  '中国':'Zhōngguó','阿联酋':'Āliánqiú','迪拜':'Díbài','上海':'Shànghǎi',
+  '北京':'Běijīng','阿布扎比':'Ābùzhābǐ','成都':'Chéngdū','四川':'Sìchuān',
+  '泰国':'Tàiguó','外滩':'Wàitān',
+  // ── Lesson 1 leisure ──────────────────────────────────────────
+  '太极拳':'tàijíquán','太极':'tàijí','沙漠露营':'shāmò lùyíng',
+  '休闲活动':'xiūxián huódòng','休闲':'xiūxián',
+  '逛街':'guàngjiē','聊天':'liáotiān','爬山':'páshān','冲浪':'chōnglàng',
+  '武术':'wǔshù','游泳':'yóuyǒng','跳舞':'tiàowǔ','跑步':'pǎobù',
+  '露营':'lùyíng','享受':'xiǎngshòu','时光':'shíguāng',
+  '周末':'zhōumò','常常':'chángcháng','经常':'jīngcháng',
+  '有时候':'yǒu shíhou','很少':'hěn shǎo','总是':'zǒngshì',
+  '爷爷':'yéye','妈妈':'māma','奶奶':'nǎinai','公园':'gōngyuán',
+  '打太极拳':'dǎ tàijíquán','做运动':'zuò yùndòng',
+  '运动':'yùndòng','运':'yùn','动':'dòng',
+  // ── Lesson 2 location ─────────────────────────────────────────
+  '洗手间':'xǐshǒujiān','图书馆':'túshūguǎn',
+  '里边':'lǐbiān','外边':'wàibiān','前边':'qiánbiān','后边':'hòubiān',
+  '左边':'zuǒbiān','右边':'yòubiān','上边':'shàngbiān','下边':'xiàbiān',
+  '中间':'zhōngjiān','里面':'lǐmiàn','外面':'wàimiàn',
+  '上面':'shàngmiàn','下面':'xiàmiàn',
+  '教学楼':'jiàoxuélóu','操场':'cāochǎng','布局':'bùjú',
+  '迷路':'mílù','进门':'jìnmén','右手边':'yòushǒubiān',
+  // ── Lesson 3 directions ───────────────────────────────────────
+  '地铁站':'dìtiězhàn','地铁':'dìtiě',
+  '怎么走':'zěnme zǒu','往前走':'wǎng qián zǒu',
+  '左转':'zuǒ zhuǎn','右转':'yòu zhuǎn',
+  '红绿灯':'hónglǜdēng','路口':'lùkǒu','路边':'lùbiān',
+  '第一个':'dì yī gè','第二个':'dì èr gè',
+  '大概':'dàgài','顺利':'shùnlì','热情':'rèqíng',
+  '按照':'ànzhào','指路':'zhǐlù','找到':'zhǎodào',
+  // ── Lesson 4 comparison 1 ─────────────────────────────────────
+  '旅行':'lǚxíng','比较':'bǐjiào','物价':'wùjià',
+  '高楼':'gāolóu','中心大厦':'zhōngxīn dàshà','大厦':'dàshà',
+  '有意思':'yǒu yìsi','沙漠':'shāmò',
+  // ── Lesson 5 comparison 2 ─────────────────────────────────────
+  '唐装':'Tángzhuāng','汉服':'Hànfú','书签':'shūqiān','扇子':'shànzi',
+  '试穿':'shìchuān','便宜':'piányi','漂亮':'piàoliang','老板':'lǎobǎn',
+  '传统服饰':'chuántǒng fúshì','传统':'chuántǒng','服饰':'fúshì',
+  '讲价':'jiǎngjià','打折':'dǎzhé',
+  // ── Lesson 6 experience ───────────────────────────────────────
+  '功夫熊猫':'Gōngfu Xióngmāo','功夫':'gōngfu','大熊猫':'dà xióngmāo',
+  '熊猫':'xióngmāo','国宝':'guóbǎo','特别':'tèbié','好看':'hǎokàn',
+  '饺子':'jiǎozi','竹子':'zhúzi','文化元素':'wénhuà yuánsù','了解':'liǎojiě',
+  '当然':'dāngrán','而且':'érqiě',
+  // ── Lesson 7 animals ──────────────────────────────────────────
+  '动物园':'dòngwùyuán','动物':'dòngwù','大象':'dàxiàng',
+  '狮子':'shīzi','豹子':'bàozi','老虎':'lǎohǔ','狼':'láng',
+  '猫':'māo','狗':'gǒu','兔子':'tùzi','鸟':'niǎo',
+  '照相':'zhàoxiàng','参观':'cāngguān','工作人员':'gōngzuò rényuán',
+  '星星':'xīngxīng','月月':'yuèyuè',
+  '神圣':'shénshèng','代表':'dàibiǎo','力量':'lìliang',
+  // ── Lesson 8 body parts ───────────────────────────────────────
+  '眼睛':'yǎnjing','鼻子':'bízi','耳朵':'ěrduo','嘴':'zuǐ',
+  '头发':'tóufa','腿':'tuǐ','手':'shǒu','脚':'jiǎo','脖子':'bózi',
+  '身体':'shēntǐ','皮肤':'pífū','尾巴':'wěiba','花纹':'huāwén',
+  '肩膀':'jiānbǎng',
+  '描述':'miáoshù','陆地':'lùdì','扇子':'shànzi',
+  // ── Lesson 9 illness ──────────────────────────────────────────
+  '头疼':'tóuténg','发烧':'fāshāo','生病':'shēngbìng','咳嗽':'késou',
+  '休息':'xiūxi','应该':'yīnggāi','热水':'rèshuǐ','水果':'shuǐguǒ',
+  '医生':'yīshēng','看病':'kànbìng','吃药':'chī yào',
+  '恢复':'huīfù','不舒服':'bù shūfu','关心':'guānxīn',
+  // ── Common multi-char words ───────────────────────────────────
+  '爸爸':'bàba','家人':'jiārén','告诉':'gàosu','自己':'zìjǐ',
+  '觉得':'juéde','知道':'zhīdào','喜欢':'xǐhuan','认为':'rènwéi',
+  '可以':'kěyǐ','因为':'yīnwèi','所以':'suǒyǐ','但是':'dànshì',
+  '虽然':'suīrán','而且':'érqiě','不但':'búdàn','如果':'rúguǒ',
+  '然后':'ránhòu','或者':'huòzhě','虽然':'suīrán',
+  '一样':'yīyàng','一起':'yìqǐ','已经':'yǐjīng','非常':'fēicháng',
+  '当然':'dāngrán','其实':'qíshí','太好了':'tài hǎo le',
+  '好久':'hǎo jiǔ','很多':'hěn duō','有名':'yǒumíng',
+  '真的':'zhēnde','真的吗':'zhēnde ma',
+  '对了':'duìle','说得对':'shuō de duì',
+  '按照':'ànzhào','顺利':'shùnlì',
+  '很顺利地':'hěn shùnlì de',
+  '快去':'kuài qù','好久没':'hǎojiǔ méi',
+  '它们':'tāmen',
+  // ── Pronouns ──────────────────────────────────────────────────
+  '我们':'wǒmen','你们':'nǐmen','他们':'tāmen','她们':'tāmen',
+  '我':'wǒ','你':'nǐ','他':'tā','她':'tā','它':'tā','您':'nín',
+  // ── Common verbs ──────────────────────────────────────────────
+  '告诉':'gàosu','来自':'láizì','住在':'zhùzài','学习':'xuéxí',
+  '打电话':'dǎ diànhuà','参观':'cāngguān',
+  '说':'shuō','问':'wèn','是':'shì','在':'zài','有':'yǒu','叫':'jiào',
+  '来':'lái','去':'qù','看':'kàn','学':'xué','吃':'chī','喝':'hē',
+  '买':'mǎi','找':'zhǎo','听':'tīng','想':'xiǎng','要':'yào',
+  '走':'zǒu','用':'yòng','做':'zuò','打':'dǎ','拿':'ná',
+  '送':'sòng','过':'guò','进':'jìn','出':'chū','到':'dào',
+  '得':'de','让':'ràng','叫':'jiào',
+  // ── Adjectives ────────────────────────────────────────────────
+  '漂亮':'piàoliang','便宜':'piányi','贵':'guì','快':'kuài','慢':'màn',
+  '大':'dà','小':'xiǎo','长':'cháng','短':'duǎn','高':'gāo','低':'dī',
+  '热':'rè','冷':'lěng','新':'xīn','旧':'jiù','多':'duō','少':'shǎo',
+  '好':'hǎo','不好':'bù hǎo','粗':'cū',
+  // ── Colours ───────────────────────────────────────────────────
+  '红色':'hóngsè','黑色':'hēisè','白色':'báisè','黄色':'huángsè',
+  '蓝色':'lánsè','灰色':'huīsè','绿色':'lǜsè',
+  '红':'hóng','黑':'hēi','白':'bái','黄':'huáng','蓝':'lán',
+  '灰':'huī','绿':'lǜ',
+  // ── Numbers & measure words ───────────────────────────────────
+  '一百':'yī bǎi','两百':'liǎng bǎi','三百':'sān bǎi',
+  '五百':'wǔ bǎi','二十':'èrshí','三十':'sānshí','五十':'wǔshí',
+  '一':'yī','二':'èr','两':'liǎng','三':'sān','四':'sì','五':'wǔ',
+  '六':'liù','七':'qī','八':'bā','九':'jiǔ','十':'shí',
+  '百':'bǎi','块':'kuài','元':'yuán','次':'cì','分':'fēn',
+  '个':'gè','只':'zhī','件':'jiàn','条':'tiáo','本':'běn',
+  '张':'zhāng','把':'bǎ','双':'shuāng','种':'zhǒng',
+  '分钟':'fēnzhōng','小时':'xiǎoshí',
+  // ── Time words ────────────────────────────────────────────────
+  '每天':'měitiān','今天':'jīntiān','明天':'míngtiān','昨天':'zuótiān',
+  '早上':'zǎoshang','上午':'shàngwǔ','下午':'xiàwǔ','晚上':'wǎnshang',
+  '第一次':'dì yī cì','第一':'dì yī',
+  // ── Structural/particles ──────────────────────────────────────
+  '的':'de','了':'le','过':'guo','着':'zhe','吗':'ma','呢':'ne',
+  '啊':'a','吧':'ba','也':'yě','都':'dōu','很':'hěn','不':'bù','没':'méi',
+  '和':'hé','还':'hái','再':'zài','就':'jiù','才':'cái','又':'yòu',
+  '还是':'háishi','因为':'yīnwèi','所以':'suǒyǐ',
+  // ── Single-char fallbacks ─────────────────────────────────────
+  '且':'qiě','东':'dōng','为':'wèi','久':'jiǔ','么':'me','之':'zhī',
+  '书':'shū','于':'yú','享':'xiǎng','亮':'liàng','什':'shén',
+  '介':'jiè','代':'dài','以':'yǐ','们':'men','件':'jiàn','价':'jià',
+  '位':'wèi','体':'tǐ','作':'zuò','儿':'er','光':'guāng','公':'gōng',
+  '关':'guān','出':'chū','分':'fēn','利':'lì','别':'bié','前':'qián',
+  '功':'gōng','十':'shí','厦':'shà','又':'yòu','受':'shòu',
+  '口':'kǒu','可':'kě','吉':'jí','后':'hòu','员':'yuán',
+  '周':'zhōu','哈':'hā','唐':'Táng','商':'shāng','喝':'hē',
+  '园':'yuán','图':'tú','圣':'shèng','地':'dì','场':'chǎng',
+  '复':'fù','夏':'xià','外':'wài','太':'tài','夫':'fū',
+  '头':'tóu','指':'zhǐ','按':'àn','新':'xīn','早':'zǎo',
+  '星':'xīng','更':'gèng','月':'yuè','服':'fú','末':'mò',
+  '术':'shù','朵':'duǒ','板':'bǎn','极':'jí','果':'guǒ',
+  '样':'yàng','格':'gé','楼':'lóu','概':'gài','次':'cì',
+  '正':'zhèng','武':'wǔ','水':'shuǐ','汉':'Hàn','沙':'shā',
+  '法':'Fǎ','泳':'yǒng','洗':'xǐ','浪':'làng','游':'yóu',
+  '滩':'tān','漂':'piāo','漠':'mò','灯':'dēng','点':'diǎn',
+  '烧':'shāo','热':'rè','然':'rán','照':'zhào','熊':'xióng',
+  '爬':'pá','爷':'yé','物':'wù','特':'tè','狮':'shī',
+  '猜':'cāi','猫':'māo','用':'yòng','电':'diàn','疼':'téng',
+  '病':'bìng','皮':'pí','真':'zhēn','神':'shén','种':'zhǒng',
+  '站':'zhàn','竹':'zhú','粗':'cū','素':'sù','红':'hóng',
+  '绍':'shào','经':'jīng','给':'gěi','绿':'lǜ','老':'lǎo',
+  '而':'ér','耳':'ěr','肤':'fū','能':'néng','腿':'tuǐ',
+  '舒':'shū','色':'sè','营':'yíng','虎':'hǔ','虽':'suī',
+  '装':'zhuāng','西':'xī','观':'guān','解':'jiě','认':'rèn',
+  '诉':'sù','话':'huà','该':'gāi','请':'qǐng','象':'xiàng',
+  '豹':'bào','走':'zǒu','路':'lù','身':'shēn','转':'zhuǎn',
+  '较':'jiào','边':'biān','进':'jìn','述':'shù','迷':'mí',
+  '送':'sòng','那':'nà','量':'liàng','钟':'zhōng','钱':'qián',
+  '铁':'tiě','长':'cháng','门':'mén','闲':'xián','间':'jiān',
+  '陆':'lù','露':'lù','顺':'shùn','食':'shí','饺':'jiǎo',
+  '馆':'guǎn','马':'mǎ','高':'gāo','鼻':'bí',
+  // ── More single chars from passages ──────────────────────────
+  '从':'cóng','先':'xiān','只':'zhǐ','对':'duì','比':'bǐ',
+  '如':'rú','上':'shàng','下':'xià','左':'zuǒ','右':'yòu',
+  '心':'xīn','多':'duō','像':'xiàng','课':'kè','趣':'qù',
+  '里':'lǐ','第':'dì','同':'tóng','最':'zuì','生':'shēng',
+  '活':'huó','记':'jì','住':'zhù','发':'fā','帮':'bāng',
+  '助':'zhù','表':'biǎo','示':'shì','每':'měi','天':'tiān',
+  '小':'xiǎo','时':'shí','候':'hòu','数':'shù','班':'bān',
+  '现':'xiàn','王':'Wáng','海':'hǎi','山':'shān','雨':'yǔ',
+  '孩':'hái','子':'zi','大':'dà','好':'hǎo','人':'rén',
+  '家':'jiā','岁':'suì','名':'míng','国':'guó',
+  // ── Additional chars found in passages ────────────────────────
+  '打':'dǎ','拳':'quán','吃':'chī','喝':'hē','买':'mǎi',
+  '什么':'shénme','为什么':'wèishénme','怎么':'zěnme',
+  '这么':'zhème','那么':'nàme','这样':'zhèyàng','那样':'nàyàng',
+  '这':'zhè','那':'nà','哪':'nǎ',
+  '找':'zhǎo','带':'dài','拍':'pāi','猜':'cāi',
+  '介绍':'jièshào','了解':'liǎojiě','完成':'wánchéng',
+  '结婚':'jiéhūn','见面':'jiànmiàn','洗澡':'xǐzǎo','放假':'fàngjià',
+  '帮忙':'bāngmáng',
+  // ── Passage-specific words ────────────────────────────────────
+  '老奶奶':'lǎo nǎinai','妈妈':'māma',
+  '商店':'shāngdiàn','价格':'jiàgé','食物':'shíwù',
+  '皮肤':'pífū','皮':'pí',
+  '描述':'miáoshù','猜猜':'cāicai','之一':'zhī yī',
+  '用来':'yòng lái','像两把':'xiàng liǎng bǎ',
+  '之一':'zhī yī',
+  '没有':'méiyǒu','不一样':'bù yīyàng','很像':'hěn xiàng',
+  '按照':'ànzhào','指路':'zhǐlù',
+  '过了':'guòle','走五分钟':'zǒu wǔ fēnzhōng',
+  '多长时间':'duō cháng shíjiān','走路':'zǒulù',
+  '不一样':'bù yīyàng',
+  '动物园里':'dòngwùyuán lǐ',
+  '中国文化':'Zhōngguó wénhuà',
+  '正在':'zhèngzài','吃竹子':'chī zhúzi',
+  '国宝':'guóbǎo','很多国家':'hěn duō guójiā',
+  '工作人员':'gōngzuò rényuán',
+  '发现':'fāxiàn','感冒':'gǎnmào',
+  '没去上学':'méi qù shàngxué',
+  '打电话':'dǎ diànhuà','不舒服':'bù shūfu',
+  '吃水果':'chī shuǐguǒ','关心':'guānxīn',
+  '谢谢':'xièxie',
+  // ── Tier2 & new passage additions ───────────────────────────────
+  '蜂蜜水': 'fēngmì shuǐ',
+  '蜂蜜': 'fēngmì',
+  '购物中心': 'gòuwù zhōngxīn',
+  '购物': 'gòuwù',
+  '餐馆': 'cānguǎn',
+  '中国餐馆': 'Zhōngguó cānguǎn',
+  '野生': 'yěshēng',
+  '保护': 'bǎohù',
+  '终于': 'zhōngyú',
+  '简单': 'jiǎndān',
+  '惊讶': 'jīngyà',
+  '网上': 'wǎngshàng',
+  '大自然': 'dàzìrán',
+  '自然': 'zìrán',
+  '放松': 'fàngsōng',
+  '愿意': 'yuànyì',
+  '亚洲': 'Yàzhōu',
+  '非洲': 'Fēizhōu',
+  '一共': 'yīgòng',
+  '可爱': 'kěài',
+  '教室': 'jiàoshì',
+  '校长室': 'xiàozhǎngshì',
+  '校长': 'xiàozhǎng',
+  '人口': 'rénkǒu',
+  '真正': 'zhēnzhèng',
+  '万': 'wàn',
+  '亚': 'yà',
+  '些': 'xiē',
+  '保': 'bǎo',
+  '共': 'gòng',
+  '千': 'qiān',
+  '单': 'dān',
+  '声': 'shēng',
+  '室': 'shì',
+  '惊': 'jīng',
+  '意': 'yì',
+  '愿': 'yuàn',
+  '护': 'hù',
+  '放': 'fàng',
+  '教': 'jiào',
+  '松': 'sōng',
+  '洲': 'zhōu',
+  '爱': 'ài',
+  '简': 'jiǎn',
+  '终': 'zhōng',
+  '网': 'wǎng',
+  '蜂': 'fēng',
+  '蜜': 'mì',
+  '讶': 'yà',
+  '购': 'gòu',
+  '野': 'yě',
+  '非': 'fēi',
+  '餐': 'cān',
+  '饭': 'fàn',
+  '饮': 'yǐn',
+  // ── Final missing single chars ──────────────────────────────────── ──────────────────────────────────
+  '中':'zhōng','兴':'xīng','友':'yǒu','城':'chéng','字':'zì',
+  '市':'shì','影':'yǐng','文':'wén','朋':'péng','校':'xiào',
+  // ── 4A multi-char additions ───────────────────────────────────
+  '才能':'cáinéng','骄傲':'jiāoào','二胡':'èrhú',
+  '钢琴':'gāngqín','笛子':'dízi','吹笛子':'chuī dízi',
+  '弹钢琴':'tán gāngqín','拉二胡':'lā èrhú',
+  '踢足球':'tī zúqiú','足球':'zúqiú','互相':'hùxiāng',
+  '音乐':'yīnyuè','体育馆':'tǐyùguǎn',
+  '实验室':'shíyànshì','科学实验室':'kēxué shíyànshì',
+  '清楚了':'qīngchǔ le','清楚':'qīngchǔ',
+  '布局':'bùjú','丝绸之路':'Sīchóu zhī lù','丝绸':'sīchóu',
+  '历史':'lìshǐ','博物馆':'bówùguǎn',
+  '展览':'zhǎnlǎn','文物':'wénwù','讲解员':'jiǎngjiěyuán',
+  '真实':'zhēnshí','亲眼':'qīnyǎn',
+  '欢迎':'huānyíng','客厅':'kètīng','书房':'shūfáng',
+  '卧室':'wòshì','卫生间':'wèishēngjiān','餐厅':'cāntīng',
+  '整洁':'zhěngjié','书架':'shūjià','书桌':'shūzhuō',
+  '楼上':'lóushàng','楼下':'lóuxià','四合院':'sìhéyuàn',
+  '铅笔':'qiānbǐ','橡皮':'xiàngpí','笔袋':'bǐdài','尺子':'chǐzi',
+  '毛笔':'máobǐ','芦苇笔':'lúwěi bǐ','芦苇':'lúwěi',
+  '控制':'kòngzhì','练习':'liànxí','差不多':'chàbuduō',
+  '邀请':'yāoqǐng','搬家':'bānjia','有空':'yǒu kòng',
+  '最近':'zuìjìn','做客':'zuòkè','小礼物':'xiǎo lǐwù',
+  '太客气了':'tài kèqi le','点心':'diǎnxīn',
+  '阿姨':'āyí','门铃':'ménlíng',
+  '又酸又甜':'yòu suān yòu tián','味道':'wèidào',
+  '糖醋排骨':'tángcù páigǔ','红烧鱼':'hóngshāo yú',
+  '排骨':'páigǔ','气氛':'qìfēn','夹菜':'jiā cài',
+  '五味俱全':'wǔwèi jùquán','五味':'wǔ wèi',
+  '通知':'tōngzhī','报名':'bàomíng','担心':'dānxīn',
+  '希望':'xīwàng','门票':'ménpiào','集合':'jíhé',
+  '需要':'xūyào','具体':'jùtǐ','笔记本':'bǐjìběn',
+  '故宫':'Gùgōng','宫殿':'gōngdiàn','皇帝':'huángdì',
+  '建于':'jiànyú','明清':'Míng Qīng',
+  '永远':'yǒngyuǎn','忘记':'wàngjì','朋友圈':'péngyou quān',
+  '精彩':'jīngcǎi','展品':'zhǎnpǐn',
+  '古代':'gǔdài','丰富':'fēngfù',
+  '感受':'gǎnshòu','分享':'fēnxiǎng',
+  '王羲之':'Wáng Xīzhī','墨池':'Mòchí','书法':'shūfǎ',
+  '越来越':'yuèláiyuè','努力':'nǔlì','机会':'jīhuì',
+  '作文':'zuòwén','流利':'liúlì','继续':'jìxù',
+  '坚持':'jiānchí','进步':'jìnbù','开始':'kāishǐ','加油':'jiāyóu',
+  '功夫不负有心人':'gōngfu bù fù yǒuxīnrén',
+  '有心人':'yǒuxīnrén','慢慢':'mànmàn',
+  '伟大':'wěidà','最终':'zuìzhōng','整个':'zhěnggè',
+  '安静':'ānjìng','开学':'kāixué',
+  '联系':'liánxì','意义':'yìyì','有意义':'yǒu yìyì',
+  '起点':'qǐdiǎn','文化交流':'wénhuà jiāoliú',
+  '出发':'chūfā','早早':'zǎozǎo',
+  '走进':'zǒujìn','当天':'dāngtiān',
+  '笔记':'bǐjì','记录':'jìlù',
+  '学期':'xuéqī','每周':'měi zhōu',
+  '歌曲':'gēqǔ','厉害':'lìhai',
+  '印度':'Yìndù','英国':'Yīngguó',
+  '历史上':'lìshǐ shàng','起点':'qǐdiǎn',
+  '艰难':'jiānnán',
+  // ── 4A single-char additions ──────────────────────────────────
+  '丝':'sī','丰':'fēng','义':'yì','乐':'yuè','习':'xí',
+  '互':'hù','交':'jiāo','享':'xiǎng','亲':'qīn','代':'dài',
+  '使':'shǐ','俱':'jù','借':'jiè','傲':'ào','全':'quán',
+  '准':'zhǔn','制':'zhì','努':'nǔ','北':'běi','南':'nán',
+  '博':'bó','卧':'wò','印':'yìn','厅':'tīng',
+  '厉':'lì','原':'yuán','受':'shòu','古':'gǔ',
+  '史':'shǐ','合':'hé','向':'xiàng','吹':'chuī',
+  '味':'wèi','咸':'xián','品':'pǐn','哎':'āi',
+  '圈':'quān','场':'chǎng','坐':'zuò','坚':'jiān',
+  '墨':'mò','备':'bèi','夹':'jiā','奇':'qí',
+  '女':'nǚ','始':'shǐ','姨':'yí','安':'ān','定':'dìng',
+  '实':'shí','客':'kè','室':'shì','宫':'gōng',
+  '害':'hài','富':'fù','尝':'cháng','尺':'chǐ',
+  '展':'zhǎn','差':'chà','师':'shī','希':'xī',
+  '帝':'dì','年':'nián','度':'dù','建':'jiàn',
+  '弹':'tán','当':'dāng','录':'lù','彩':'cǎi',
+  '心':'xīn','忘':'wàng','思':'sī','惊':'jīng',
+  '感':'gǎn','慢':'màn','成':'chéng','房':'fáng',
+  '所':'suǒ','才':'cái','报':'bào','担':'dān',
+  '拍':'pāi','持':'chí','排':'pái',
+  '接':'jiē','控':'kòng','搬':'bān','收':'shōu',
+  '故':'gù','整':'zhěng','方':'fāng','旁':'páng',
+  '日':'rì','早':'zǎo','曲':'qǔ',
+  '望':'wàng','期':'qī','本':'běn','机':'jī',
+  '束':'shù','架':'jià','桌':'zhuō','棒':'bàng',
+  '楚':'chǔ','楼':'lóu','橡':'xiàng','欢':'huān',
+  '歌':'gē','步':'bù','殿':'diàn','毛':'máo',
+  '气':'qì','氛':'fēn','永':'yǒng','池':'chí',
+  '法':'fǎ','注':'zhù','洁':'jié','流':'liú',
+  '点':'diǎn','球':'qiú','琴':'qín','甜':'tián',
+  '男':'nán','皇':'huáng','直':'zhí','真':'zhēn',
+  '碗':'wǎn','票':'piào','科':'kē','空':'kōng',
+  '笔':'bǐ','笛':'dí','算':'suàn','精':'jīng',
+  '糖':'táng','系':'xì','级':'jí','练':'liàn',
+  '绍':'shào','结':'jié','继':'jì','续':'xù',
+  '绸':'chóu','羲':'xī','联':'lián','育':'yù',
+  '胡':'hú','能':'néng','节':'jié','芦':'lú',
+  '苇':'wěi','苦':'kǔ','英':'yīng','菜':'cài',
+  '蔬':'shū','袋':'dài','览':'lǎn','讲':'jiǎng',
+  '讶':'yà','试':'shì','语':'yǔ','负':'fù',
+  '起':'qǐ','超':'chāo','越':'yuè','足':'zú',
+  '跑':'pǎo','跟':'gēn','踢':'tī','辣':'là',
+  '迎':'yíng','近':'jìn','远':'yuǎn','连':'lián',
+  '递':'dì','通':'tōng','道':'dào','邀':'yāo',
+  '酸':'suān','醋':'cù','重':'zhòng','钢':'gāng',
+  '铅':'qiān','阿':'ā','院':'yuàn','难':'nán',
+  '集':'jí','需':'xū','静':'jìng','题':'tí',
+  '骄':'jiāo','验':'yàn','骨':'gǔ','鱼':'yú',
+  '翰':'hàn','读':'dú','课':'kè','知':'zhī',
+  '眼':'yǎn','相':'xiāng','拉':'lā',
+  '享':'xiǎng','义':'yì','具':'jù','写':'xiě',
+  '分':'fēn','利':'lì','为':'wéi','化':'huà',
+  '伟':'wěi','伯':'bó','出':'chū','回':'huí',
+  '开':'kāi','会':'huì','力':'lì','记':'jì',
+  '联':'lián',
+  // ── Final 4A missing chars ────────────────────────────────────
+  '事':'shì','几':'jǐ','各':'gè','堂':'táng',
+  '明':'míng','片':'piàn','玩':'wán','礼':'lǐ',
+  '离':'lí','篇':'piān','行':'xíng','见':'jiàn',
+  '视':'shì','觉':'jué',
+  // ── 4B lesson vocab additions ─────────────────────────────────
+  '短视频':'duǎn shìpín','视频':'shìpín',
+  '微电影':'wēi diànyǐng','抖音':'Dǒuyīn',
+  '酷极了':'kù jí le','棒极了':'bàng jí le',
+  '好看极了':'hǎokàn jí le','难极了':'nán jí le',
+  '轻松极了':'qīngsōng jí le','精彩极了':'jīngcǎi jí le',
+  '吸引':'xīyǐn','画面':'huàmiàn','校园':'xiàoyuán',
+  '上传':'shàngchuán','转发':'zhuǎnfā','评论':'pínglùn',
+  '故事':'gùshi','比如':'bǐrú','内容':'nèiróng',
+  '花木兰':'Huā Mùlán','木兰':'Mùlán',
+  '有趣':'yǒuqù','好听':'hǎotīng','好玩':'hǎowán',
+  '点赞':'diǎnzàn','通过':'tōngguò','了解':'liǎojiě',
+  '阿布扎比':'Ābùzhābǐ','首都':'shǒudū',
+  '传统服装':'chuántǒng fúzhuāng',
+  '骆驼':'luòtuo','高楼大厦':'gāolóu dàshà',
+  '写汉字':'xiě hànzì','画画':'huàhuà','一样有趣':'yīyàng yǒuqù',
+  '忘记':'wàngjì','好像':'hǎoxiàng','记住':'jìzhù',
+  '以前':'yǐqián','象形字':'xiàngxíngzì','天书':'tiānshū',
+  '表扬':'biǎoyáng','配音':'pèiyīn','轻松':'qīngsōng',
+  '只要':'zhǐyào','努力':'nǔlì','进步':'jìnbù',
+  '国风动画':'guófēng dònghuà','中国风动画':'Zhōngguófēng dònghuà',
+  '哪吒':'Nézhā','武术':'wǔshù',
+  '有空':'yǒu kòng','有空的时候':'yǒu kōng de shíhou',
+  '小说':'xiǎoshuō','杂志':'zázhì','漫画':'mànhuà',
+  '电子书':'diànzǐ shū','推荐':'tuījiàn','无聊':'wúliáo',
+  '精彩':'jīngcǎi','有时候':'yǒu shíhou',
+  '地道':'dìdao','生动':'shēngdòng','说不定':'shuō bu dìng',
+  '长城':'Chángchéng','专业':'zhuānyè','电影院':'diànyǐngyuàn',
+  '拍视频':'pāi shìpín','上网':'shàngwǎng',
+  '酷':'kù','棒':'bàng','迷上了':'míshàng le',
+  '出名':'chūmíng','纷纷':'fēnfēn',
+  '龟甲':'guījiǎ','兽骨':'shòugǔ','甲骨文':'jiǎgǔwén',
+  '楷书':'kǎishū','篆书':'zhuànshū','隶书':'lìshū',
+  '羡慕':'xiànmù','武术':'wǔshù','逻辑':'luóji',
+  '告诉':'gàosu',
+  // 4B single chars
+  '酷':'kù','拍':'pāi','迷':'mí','幅':'fú','名':'míng',
+  '传':'chuán','骆':'luò','驼':'tuó','评':'píng',
+  '配':'pèi','推':'tuī','荐':'jiàn','杂':'zá','漫':'màn',
+  '聊':'liáo','燥':'zào','吸':'xī','引':'yǐn','彩':'cǎi',
+  '趣':'qù','棒':'bàng','松':'sōng','聊':'liáo',
+  '哪':'Né','吒':'zhā','摹':'mó',
+  '历':'lì','清':'qīng',
+  '举':'jǔ','信':'xìn','充':'chōng','台':'tái','号':'hào',
+  '失':'shī','完':'wán','容':'róng','常':'cháng','干':'gàn',
+  '平':'píng','座':'zuò','弃':'qì','忙':'máng','既':'jì',
+  '易':'yì','晰':'xī','木':'mù','林':'lín','树':'shù',
+  '根':'gēn','森':'sēn','死':'sǐ','段':'duàn','母':'mǔ',
+  '源':'yuán','演':'yǎn','火':'huǒ','画':'huà','确':'què',
+  '笑':'xiào','符':'fú','管':'guǎn','美':'měi','群':'qún',
+  '般':'bān','艺':'yì','补':'bǔ','讨':'tǎo','论':'lùn',
+  '词':'cí','资':'zī','赛':'sài','赞':'zàn','达':'dá',
+  '部':'bù','链':'liàn','阳':'yáng','顿':'dùn',
+};
+
+// ── Build passage as word-blocks with py / ch spans ───────────────
+// Output: <div class="passage-body">  <span class="w"><span class="py">pīnyīn</span><span class="ch">汉字</span></span> ... </div>
+
+// ── Above-HSK3 vocabulary in reading passages ──────────────────
+const ABOVE_HSK3 = {
+  '保护': ['HSK4', 'to protect / protection'],
+  '代表': ['HSK4', 'to represent / representative'],
+  '惊讶': ['HSK4', 'surprised / amazed'],
+  '热情': ['HSK4', 'warm / enthusiastic'],
+  '顺利': ['HSK4', 'smooth / without a hitch'],
+  '按照': ['HSK4', 'according to / following'],
+  '一共': ['HSK4', 'altogether / in total'],
+  '野生': ['HSK4', 'wild / living in the wild'],
+  '参观': ['HSK4', 'to visit / tour (a place)'],
+  '终于': ['HSK4', 'finally / at last'],
+  '大概': ['HSK4', 'probably / approximately'],
+  '简单': ['HSK4', 'simple / easy'],
+  '认为': ['HSK4', 'to think / believe (opinion)'],
+  '恢复': ['HSK4', 'to recover / to restore'],
+};
+
+function buildVocabGloss(passage) {
+  const found = [];
+  for (const [word, info] of Object.entries(ABOVE_HSK3)) {
+    if (passage.includes(word)) {
+      found.push({ word, level: info[0], meaning: info[1] });
+    }
+  }
+  if (found.length === 0) return '';
+  const items = found.map(f =>
+    '<span class="vocab-gloss-item">' +
+    '<span class="vg-word">' + f.word + '</span>' +
+    '<span class="vg-level">' + f.level + '</span>' +
+    '<span class="vg-meaning">' + f.meaning + '</span>' +
+    '</span>'
+  ).join('');
+  return '<div class="vocab-gloss">' +
+    '<div class="vocab-gloss-label">📚 Above HSK 3 · 超纲词汇注释</div>' +
+    '<div class="vocab-gloss-items">' + items + '</div>' +
+    '</div>';
+}
+
+function buildPassageWithPinyin(passage) {
+  // Strip any existing ruby markup (from L1 hand-coded version)
+  const plain = passage.replace(/<ruby>/g,'').replace(/<\/ruby>/g,'')
+                        .replace(/<rt>[^<]*<\/rt>/g,'').replace(/<[^>]+>/g,'');
+
+  // Sort dict keys longest first to greedily match multi-char words
+  const keys = Object.keys(PINYIN_DICT).sort((a,b) => b.length - a.length);
+
+  // Tokenise: scan left-to-right, greedily match dict entries or single chars
+  const tokens = []; // { ch, py, isPunct, isBreak }
+  const PUNCT = /^[。，！？、：；""''「」【】()（）…—\n\r]+/;
+  let i = 0;
+  while (i < plain.length) {
+    // Newline → sentence break token
+    if (plain[i] === '\n' || plain[i] === '\r') {
+      tokens.push({ isBreak: true });
+      i++; continue;
+    }
+    // Punctuation
+    const pm = plain.slice(i).match(PUNCT);
+    if (pm) {
+      tokens.push({ ch: pm[0], py: '', isPunct: true });
+      i += pm[0].length; continue;
+    }
+    // Try dict match (longest first)
+    let matched = false;
+    for (const k of keys) {
+      if (plain.startsWith(k, i)) {
+        tokens.push({ ch: k, py: PINYIN_DICT[k] });
+        i += k.length; matched = true; break;
+      }
+    }
+    if (!matched) {
+      // Single character — no pinyin annotation
+      tokens.push({ ch: plain[i], py: '' });
+      i++;
+    }
+  }
+
+  // Render tokens as word-block spans
+  let html = '<div class="passage-body">';
+  for (const t of tokens) {
+    if (t.isBreak) {
+      html += '<span class="w brk"></span>';
+    } else if (t.isPunct) {
+      html += `<span class="w punct"><span class="py"></span><span class="ch">${t.ch}</span></span>`;
+    } else {
+      html += `<span class="w"><span class="py">${t.py}</span><span class="ch">${t.ch}</span></span>`;
+    }
+  }
+  html += '</div>';
+  return html;
+}
+
+function togglePassagePinyin(checkbox, passageId) {
+  const el = document.getElementById(passageId);
+  if (!el) return;
+  if (checkbox.checked) {
+    el.classList.remove('passage-nopinyin');
+  } else {
+    el.classList.add('passage-nopinyin');
+  }
+}
+
+function toggleHint(btn, hintId) {
+  const hintEl = document.getElementById(hintId);
+  if (!hintEl) return;
+  const isOpen = hintEl.classList.contains('show');
+  hintEl.classList.toggle('show', !isOpen);
+  btn.classList.toggle('open', !isOpen);
+  btn.querySelector('span:first-child').textContent = isOpen ? '💡 Show hint · 查看提示' : '💡 Hide hint · 隐藏提示';
+}
+
+function answerMC(i, correctIdx) {
+  const q = currentQs[qIndex];
+  const displayChoices = q._choices || q.choices;
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  const isCorrect = i === correctIdx;
+  if (isCorrect) { score++; document.getElementById(`opt${i}`).className = 'opt-btn correct'; }
+  else {
+    document.getElementById(`opt${i}`).className = 'opt-btn wrong';
+    document.getElementById(`opt${correctIdx}`).className = 'opt-btn correct';
+  }
+  playSound(isCorrect ? 'correct' : 'wrong');
+  // Record response
+  responses[qIndex] = { userIdx: i, correct: isCorrect, userLabel: displayChoices[i], correctLabel: displayChoices[correctIdx] };
+  showFeedback(isCorrect, displayChoices[correctIdx]);
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function checkFill() {
+  const q = currentQs[qIndex];
+  const val = document.getElementById('fillIn').value.trim();
+  const correct = q.ans.some(a => val === a || val.toLowerCase() === a.toLowerCase());
+  document.getElementById('fillIn').className = 'fill-input ' + (correct?'correct':'wrong');
+  document.getElementById('fillIn').disabled = true;
+  document.querySelector('.submit-btn').disabled = true;
+  if (correct) score++;
+  playSound(correct ? 'correct' : 'wrong');
+  responses[qIndex] = { userText: val, correct, correctLabel: q.ans[0] };
+  showFeedback(correct, q.ans[0]);
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function selectMatchLeft(i) {
+  window._matchSelected.l = i;
+  document.querySelectorAll('[id^="ml"]').forEach((el,j) => {
+    if (!el.classList.contains('matched')) el.classList.toggle('selected', j===i);
+  });
+  tryMatch();
+}
+
+function selectMatchRight(i, val) {
+  window._matchSelected.r = { i, val };
+  document.querySelectorAll('[id^="mr"]').forEach((el,j) => {
+    if (!el.classList.contains('matched')) el.classList.toggle('selected', j===i);
+  });
+  tryMatch();
+}
+
+function tryMatch() {
+  const { l, r } = window._matchSelected;
+  if (l === null || r === null) return;
+  // If left item already paired, unlink its previous right partner first
+  if (window._matchPairs[l] !== undefined) {
+    const oldRi = window._matchPairs[l];
+    const oldREl = document.getElementById(`mr${oldRi}`);
+    if (oldREl) { oldREl.classList.remove('selected','paired-right'); }
+  }
+  // If right item already claimed by another left, unlink that left first
+  for (const li in window._matchPairs) {
+    if (window._matchPairs[li] === r.i) {
+      document.getElementById(`ml${li}`) && document.getElementById(`ml${li}`).classList.remove('selected','paired-left');
+      delete window._matchPairs[li];
+    }
+  }
+  // Record the pairing (no correctness check yet)
+  window._matchPairs[l] = r.i;
+  document.getElementById(`ml${l}`).classList.remove('selected');
+  document.getElementById(`ml${l}`).classList.add('paired-left');
+  document.getElementById(`mr${r.i}`).classList.remove('selected');
+  document.getElementById(`mr${r.i}`).classList.add('paired-right');
+  window._matchSelected = { l:null, r:null };
+}
+
+function checkMatch() {
+  const q = currentQs[qIndex];
+  const pairedCount = Object.keys(window._matchPairs).length;
+  if (pairedCount < q.left.length) {
+    const fb = document.getElementById('fb');
+    if (fb) { fb.className = 'feedback show bad'; fb.textContent = '⚠ 请完成所有配对后再检查 · Please match all pairs before checking'; }
+    return;
+  }
+  // Now reveal correct / wrong for each pair
+  let allCorrect = true;
+  for (let li = 0; li < q.left.length; li++) {
+    const ri = window._matchPairs[li];
+    const correctRight = q.right[q.pairs[li][1]];
+    const userRight = window._shuffled[ri];
+    const isCorrect = userRight === correctRight;
+    if (!isCorrect) allCorrect = false;
+    document.getElementById(`ml${li}`).className = 'match-item ' + (isCorrect ? 'matched' : 'wrong-match');
+    document.getElementById(`mr${ri}`).className = 'match-item ' + (isCorrect ? 'matched' : 'wrong-match');
+  }
+  if (allCorrect) score++;
+  playSound(allCorrect ? 'correct' : 'wrong');
+  showFeedback(allCorrect, q.left.map((l,i) => `${l} → ${q.right[q.pairs[i][1]]}`).join(' | '));
+  responses[qIndex] = { correct: allCorrect, correctLabel: q.left.map((l,i) => `${l} → ${q.right[q.pairs[i][1]]}`).join(', ') };
+  document.getElementById('nextBtn').style.display = 'block';
+  document.querySelectorAll('.match-item').forEach(el => el.style.pointerEvents = 'none');
+}
+
+function submitHOTS() {
+  const val = document.getElementById('hotsInput')?.value?.trim() || '';
+  if (val.length < 30) {
+    alert(`Please write at least 30 characters before submitting.\n请至少写30个字符再提交。\n(Current: ${val.length} characters)`);
+    return;
+  }
+  score++;
+  document.getElementById('hotsInput').disabled = true;
+  document.querySelector('.hots-submit-btn').style.display = 'none';
+  document.getElementById('hotsSubmitted').style.display = 'block';
+  responses[qIndex] = { correct: true, userText: val, isOpen: true };
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function showFeedback(correct, correctAns) {
+  const fb = document.getElementById('fb');
+  if (!fb) return;
+  fb.className = 'feedback show ' + (correct?'ok':'bad');
+  fb.textContent = correct
+    ? '✓ Correct! 正确！'
+    : `✗ The answer is: ${correctAns || ''} · 正确答案是：${correctAns || ''}`;
+}
+
+function nextQ() {
+  playSound('click');
+  qIndex++;
+  if (qIndex >= currentQs.length) { clearInterval(timerInterval); showResult(); }
+  else renderQuestion();
+}
+
+function showResult() {
+  document.getElementById('quizScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'block';
+  
+  const total = currentQs.length;
+  const pct = Math.round((score/total)*100);
+  const tierColors = ['ring-t1','ring-t2','ring-t3'];
+  document.getElementById('rRing').className = 'result-ring ' + tierColors[selectedTier];
+  document.getElementById('rRing').textContent = `${pct}%`;
+  document.getElementById('rTitle').textContent = score===total ? '优秀！Excellent!' : score>=total*0.7 ? '良好！Good work!' : '继续加油！Keep going!';
+  const tierNames = ['迈向掌握','达到掌握','深度掌握'];
+  const lesson = LESSONS[selectedLesson];
+  const nameTag = studentName ? ` · ${studentName} · ${studentClass}` : '';
+  document.getElementById('rSub').textContent = `${score} / ${total} correct · Tier ${selectedTier+1} · ${tierNames[selectedTier]} · ${lesson.num}: ${lesson.cn}${nameTag}`;
+  document.getElementById('rStars').textContent = score===total?'⭐⭐⭐':score>=total*0.7?'⭐⭐':'⭐';
+  const msgs = [
+    `Your score: <strong>${score}/${total}</strong>. Focus on key vocabulary from this lesson — recognising characters and sentence patterns is your first step. Keep reading aloud! 多读多看，积累词汇。`,
+    `Your score: <strong>${score}/${total}</strong>. You\'re applying sentence patterns well. Try creating your own sentences using the grammar from this lesson. 尝试自己造句练习！`,
+    `Your score: <strong>${score}/${total}</strong>. Excellent deeper understanding! You worked through extended questions, a reading passage, and a critical thinking challenge. Review any missed points and try expressing ideas in Chinese. 学以致用，继续深化！`,
+  ];
+  document.getElementById('rMsg').innerHTML = msgs[selectedTier];
+  playSound('complete');
+  // Build always-visible analytics panel
+  buildAnalyticsPanel();
+  // Show student survey
+  document.getElementById('studentSurveyWrap').style.display = 'block';
+}
+
+// (buildReviewPanel and toggleReview replaced by buildAnalyticsPanel above)
+
+function downloadAnswers() {
+  const lesson = LESSONS[selectedLesson];
+  const tierNames = ['Tier 1 · 迈向掌握','Tier 2 · 达到掌握','Tier 3 · 深度掌握'];
+  const now = new Date().toLocaleString();
+  let txt = `跨越丝路分层习题生成器 · 4B\n`;
+  txt += `Across the Silk Route — Answer Sheet\n`;
+  txt += `${'='.repeat(50)}\n`;
+  txt += `学生 Student: ${studentName||'—'}  班级 Class: ${studentClass||'—'}  学校 School: ${studentSchool||'—'}\n`;
+  txt += `Lesson: ${lesson.num} · ${lesson.title} (${lesson.cn})\n`;
+  txt += `Tier: ${tierNames[selectedTier]}\n`;
+  txt += `Score: ${score} / ${currentQs.length}\n`;
+  txt += `Date: ${now}\n`;
+  txt += `${'='.repeat(50)}\n\n`;
+
+  currentQs.forEach((q, i) => {
+    const r = responses[i];
+    const typeLabels = { mc:'MC 选择', fill:'Fill 填空', match:'Match 连线', reading:'Reading 阅读', hots:'HOTS 思维' };
+    const stemText = q.stem.replace(/<[^>]*>/g,'');
+    txt += `Q${i+1} [${typeLabels[q.type]||q.type}]\n`;
+    txt += `Question: ${stemText}\n`;
+
+    if (q.type === 'mc' || q.type === 'reading') {
+      const displayChoices = q._choices || q.choices;
+      const displayAns = (q._ans !== undefined) ? q._ans : q.ans;
+      txt += `Correct Answer: ${['A','B','C','D'][displayAns]}. ${displayChoices[displayAns]}\n`;
+      if (r) txt += `Your Answer:    ${['A','B','C','D'][r.userIdx]}. ${r.userLabel} ${r.correct?'✓':'✗'}\n`;
+      else txt += `Your Answer:    — Not answered\n`;
+    } else if (q.type === 'fill') {
+      txt += `Correct Answer: ${q.ans.join(' / ')}\n`;
+      txt += `Your Answer:    ${r?.userText || '— Not answered'} ${r?.correct?'✓':'✗'}\n`;
+    } else if (q.type === 'match') {
+      txt += `Correct Pairs:  ${q.left.map((l,j) => `${l} → ${q.right[q.pairs[j][1]]}`).join(' | ')}\n`;
+      txt += `Result:         ${r?.correct ? 'All correct ✓' : 'Not all matched ✗'}\n`;
+    } else if (q.type === 'hots') {
+      txt += `(Open response — no single correct answer)\n`;
+      txt += `Your Response:  ${r?.userText || '— Not submitted'}\n`;
+    }
+    txt += '\n';
+  });
+
+  txt += `${'='.repeat(50)}\n`;
+  txt += `Total Score: ${score} / ${currentQs.length} (${Math.round(score/currentQs.length*100)}%)\n`;
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `答案_${lesson.id}_Tier${selectedTier+1}_${new Date().toISOString().slice(0,10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function retry() {
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('studentSurveyWrap').style.display = 'none';
+  
+  startQuiz();
+}
+
+function exitQuiz() {
+  if (!confirm('确定要返回设置吗？进度将不会保存。\nBack to settings? Your progress will not be saved.')) return;
+  clearInterval(timerInterval);
+  qIndex = 0; score = 0; responses = [];
+  document.getElementById('quizScreen').style.display = 'none';
+  
+  document.getElementById('setup').style.display = 'block';
+}
+
+function goBack() {
+  clearInterval(timerInterval);
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'none';
+  
+  document.getElementById('studentSurveyWrap').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+}
+
+
+function printWorksheet() {
+  const lesson = LESSONS[selectedLesson];
+  const tierNames = ['Tier 1 · 迈向掌握', 'Tier 2 · 达到掌握', 'Tier 3 · 深度掌握'];
+  const tierLabel = tierNames[selectedTier];
+  const date = new Date().toLocaleDateString('zh-CN');
+
+  // Strip HTML tags helper
+  function stripTags(s) { return s.replace(/<[^>]*>/g, ''); }
+
+  // Build question HTML for print
+  function buildQHTML(q, idx) {
+    const qn = 'Q' + (idx + 1);
+    const typeMap = { mc: '选择题 MC', fill: '填空题 Fill-in', match: '连线题 Matching', reading: '阅读题 Reading', hots: '思维题 HOTS' };
+    let h = '<div class="pq">';
+    h += '<div class="pq-num">' + qn + ' <span class="pq-type">' + (typeMap[q.type] || q.type) + '</span></div>';
+
+    if (q.type === 'reading') {
+      // Passage (strip ruby markup)
+      const passagePlain = (q.passage || '')
+        .replace(/<ruby>/g, '').replace(/<\/ruby>/g, '')
+        .replace(/<rt>[^<]*<\/rt>/g, '').replace(/<[^>]+>/g, '');
+      h += '<div class="ppassage"><div class="ppassage-lbl">📖 ' + (q.passageLabel || '阅读理解') + '</div>' + passagePlain + '</div>';
+      h += '<div class="pq-stem">' + stripTags(q.stem) + '</div>';
+      const choices = q._choices || q.choices || [];
+      h += '<div class="popts">';
+      ['A','B','C','D'].forEach(function(k, ci) {
+        if (choices[ci] !== undefined) h += '<div class="popt"><span class="popt-k">' + k + '.</span> ' + choices[ci] + '</div>';
+      });
+      h += '</div>';
+    } else if (q.type === 'mc') {
+      h += '<div class="pq-stem">' + stripTags(q.stem) + '</div>';
+      const choices = q._choices || q.choices || [];
+      h += '<div class="popts">';
+      ['A','B','C','D'].forEach(function(k, ci) {
+        if (choices[ci] !== undefined) h += '<div class="popt"><span class="popt-k">' + k + '.</span> ' + choices[ci] + '</div>';
+      });
+      h += '</div>';
+    } else if (q.type === 'fill') {
+      h += '<div class="pq-stem">' + stripTags(q.stem) + '</div>';
+      h += '<div class="pline"></div>';
+    } else if (q.type === 'match') {
+      h += '<div class="pq-stem">' + stripTags(q.stem) + '</div>';
+      // Shuffle right column for print version
+      const rightShuffled = q.right.slice().sort(function() { return Math.random() - 0.5; });
+      h += '<div class="pmatch">';
+      h += '<div class="pmatch-col"><div class="pmatch-hdr">中文</div>' + q.left.map(function(l) { return '<div class="pmatch-item">' + l + '</div>'; }).join('') + '</div>';
+      h += '<div class="pmatch-col"><div class="pmatch-hdr">English</div>' + rightShuffled.map(function(r) { return '<div class="pmatch-item">' + r + '</div>'; }).join('') + '</div>';
+      h += '</div>';
+    } else if (q.type === 'hots') {
+      h += '<div class="photsbox">';
+      h += '<div class="phots-lbl">💭 HOTS · 批判性思维</div>';
+      h += '<div class="pq-stem">' + stripTags(q.stem) + '</div>';
+      if (q.prompts && q.prompts.length) {
+        h += '<ul class="phots-prompts">' + q.prompts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
+      }
+      h += '</div>';
+      h += '<div class="pwrite-lines">';
+      for (var li = 0; li < 6; li++) h += '<div class="pwrite-line"></div>';
+      h += '</div>';
+    }
+
+    h += '</div>';
+    return h;
+  }
+
+  let qsHTML = '';
+  currentQs.forEach(function(q, i) { qsHTML += buildQHTML(q, i); });
+
+  const printHTML = '<!DOCTYPE html>\n<html lang="zh">\n<head>\n<meta charset="UTF-8">\n<title>试卷 ' + lesson.num + ' ' + tierLabel + '</title>\n<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">\n<style>\n* { box-sizing: border-box; margin: 0; padding: 0; }\nbody { font-family: "DM Sans", sans-serif; color: #1a1714; background: #fff; padding: 24px 32px; max-width: 780px; margin: 0 auto; }\n@media print { body { padding: 0; } }\n.header { border-bottom: 3px solid #1a1714; padding-bottom: 12px; margin-bottom: 16px; }\n.header h1 { font-size: 18px; font-weight: 700; font-family: "Noto Serif SC", serif; }\n.header .meta { font-size: 12px; color: #666; margin-top: 4px; }\n.student-row { display: flex; gap: 24px; margin-bottom: 20px; font-size: 13px; }\n.student-row .field { display: flex; align-items: center; gap: 6px; }\n.student-row .field-line { border-bottom: 1px solid #999; min-width: 120px; height: 20px; }\n.pq { margin-bottom: 24px; page-break-inside: avoid; }\n.pq-num { font-size: 12px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }\n.pq-type { font-weight: 400; color: #888; font-size: 11px; }\n.pq-stem { font-size: 15px; line-height: 1.65; margin-bottom: 10px; font-family: "Noto Serif SC", serif; }\n.ppassage { background: #e8f7f0; border-left: 4px solid #1f8c5a; border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; font-family: "Noto Serif SC", serif; font-size: 14px; line-height: 1.8; }\n.ppassage-lbl { font-size: 10px; font-weight: 700; color: #1f8c5a; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }\n.popts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; margin-left: 2px; }\n.popt { font-size: 13px; font-family: "Noto Serif SC", serif; padding: 3px 0; display: flex; gap: 6px; }\n.popt-k { font-weight: 700; min-width: 16px; }\n.pline { border-bottom: 1.5px solid #aaa; margin: 14px 0 4px; min-height: 26px; }\n.pmatch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }\n.pmatch-col { display: flex; flex-direction: column; gap: 6px; }\n.pmatch-hdr { font-size: 11px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }\n.pmatch-item { border: 1.5px solid #ddd; border-radius: 6px; padding: 7px 12px; font-size: 14px; font-family: "Noto Serif SC", serif; text-align: center; background: #f9f9f9; }\n.photsbox { background: #fffbea; border-left: 4px solid #c9a227; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; }\n.phots-lbl { font-size: 10px; font-weight: 700; color: #c9a227; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }\n.phots-prompts { margin: 8px 0 0 16px; font-size: 12px; color: #7a7570; }\n.phots-prompts li { margin-bottom: 4px; }\n.pwrite-lines { margin-top: 8px; }\n.pwrite-line { border-bottom: 1px solid #ccc; height: 30px; margin-bottom: 2px; }\n.footer { margin-top: 32px; padding-top: 10px; border-top: 1px solid #ddd; font-size: 11px; color: #aaa; display: flex; justify-content: space-between; }\n</style>\n</head>\n<body>\n<div class="header">\n  <h1>跨越丝路分层习题生成器 · 4B</h1>\n  <div class="meta">' + lesson.num + ' · ' + lesson.title + ' (' + lesson.cn + ') &nbsp;|&nbsp; ' + tierLabel + ' &nbsp;|&nbsp; 共 ' + currentQs.length + ' 题 &nbsp;|&nbsp; ' + date + '</div>\n</div>\n<div class="student-row">\n  <div class="field">姓名 Name: <div class="field-line"></div></div>\n  <div class="field">日期 Date: <div class="field-line"></div></div>\n  <div class="field">得分 Score: <div class="field-line"></div></div>\n</div>\n' + qsHTML + '\n<div class="footer"><span>跨越丝路分层习题生成器 · 4B</span><span>' + lesson.num + ' · ' + tierLabel + '</span><span>Across the Silk Route</span></div>\n</body>\n</html>';
+
+  const win = window.open('', '_blank', 'width=860,height=960');
+  if (!win) { alert('请允许弹出窗口后重试。\nPlease allow pop-ups and try again.'); return; }
+  win.document.write(printHTML);
+  win.document.close();
+  win.focus();
+  setTimeout(function() { win.print(); }, 900);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STUDENT INFO
+// ══════════════════════════════════════════════════════════════════
+let studentName = '', studentClass = '', studentSchool = '';
+
+function goToStudentInfo() {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('studentInfoScreen').style.display = 'block';
+}
+
+function backToSetup() {
+  document.getElementById('studentInfoScreen').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+}
+
+function confirmStudentInfo() {
+  const name = document.getElementById('si_name').value.trim();
+  const cls  = document.getElementById('si_class').value.trim();
+  const sch  = document.getElementById('si_school').value.trim();
+  if (!name) {
+    document.getElementById('si_name').focus();
+    document.getElementById('si_name').style.borderColor = 'var(--wrong)';
+    setTimeout(()=>{ document.getElementById('si_name').style.borderColor=''; }, 1500);
+    return;
+  }
+  if (!cls) {
+    document.getElementById('si_class').focus();
+    document.getElementById('si_class').style.borderColor = 'var(--wrong)';
+    setTimeout(()=>{ document.getElementById('si_class').style.borderColor=''; }, 1500);
+    return;
+  }
+  studentName = name; studentClass = cls; studentSchool = sch;
+  document.getElementById('studentInfoScreen').style.display = 'none';
+  
+  startQuiz();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SOUND EFFECTS
+// ══════════════════════════════════════════════════════════════════
+let soundOn = true;
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊 Sound ON' : '🔇 Sound OFF';
+}
+
+function playSound(type) {
+  if (!soundOn) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    if (type === 'correct') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523, ctx.currentTime);
+      osc.frequency.setValueAtTime(659, ctx.currentTime + 0.12);
+      osc.frequency.setValueAtTime(784, ctx.currentTime + 0.24);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.55);
+    } else if (type === 'wrong') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.setValueAtTime(180, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.4);
+    } else if (type === 'click') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.1);
+    } else if (type === 'complete') {
+      // Victory fanfare
+      const notes = [523,659,784,1047];
+      notes.forEach((f,idx) => {
+        const o2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        o2.connect(g2); g2.connect(ctx.destination);
+        o2.type = 'sine'; o2.frequency.value = f;
+        g2.gain.setValueAtTime(0.15, ctx.currentTime + idx*0.15);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx*0.15 + 0.25);
+        o2.start(ctx.currentTime + idx*0.15);
+        o2.stop(ctx.currentTime + idx*0.15 + 0.3);
+      });
+    }
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ANALYTICS — builds always-visible panel on result screen
+// ══════════════════════════════════════════════════════════════════
+function buildAnalyticsPanel() {
+  const panel = document.getElementById('analyticsPanel');
+  const lesson = LESSONS[selectedLesson];
+  const tierNames = ['Tier 1 · 迈向掌握','Tier 2 · 达到掌握','Tier 3 · 深度掌握'];
+  const total = currentQs.length;
+  const typeLabels = { mc:'MC 选择题', fill:'Fill 填空题', match:'Match 连线题', reading:'Reading 阅读题', hots:'HOTS 思维题' };
+
+  // ─ Per-question data
+  let wrongQs = [], correctCount = 0, typeStats = {};
+  currentQs.forEach((q, i) => {
+    const r = responses[i];
+    const isCorrect = r?.correct === true;
+    if (isCorrect) correctCount++;
+    else wrongQs.push({ q, i, r });
+    if (!typeStats[q.type]) typeStats[q.type] = { total:0, correct:0 };
+    typeStats[q.type].total++;
+    if (isCorrect) typeStats[q.type].correct++;
+  });
+
+  const pct = Math.round(correctCount/total*100);
+
+  // ─ Section 1: Q-by-Q review
+  let reviewHtml = '';
+  currentQs.forEach((q, i) => {
+    const r = responses[i];
+    const isCorrect = r?.correct === true;
+    const isOpen = q.type === 'hots';
+    const stemText = q.stem.replace(/<[^>]*>/g,'').slice(0,90) + (q.stem.replace(/<[^>]*>/g,'').length>90?'…':'');
+    let correctLabel = '', userLabel = '';
+    if (q.type==='mc'||q.type==='reading') {
+      const dc = q._choices||q.choices; const da = (q._ans!==undefined)?q._ans:q.ans;
+      correctLabel = `${['A','B','C','D'][da]}. ${dc[da]}`;
+      userLabel = r ? `${['A','B','C','D'][r.userIdx]}. ${r.userLabel}` : '— 未作答';
+    } else if (q.type==='fill') {
+      correctLabel = q.ans[0]; userLabel = r?.userText||'— 未作答';
+    } else if (q.type==='match') {
+      correctLabel = '全部正确配对'; userLabel = r?.correct?'✓ 全部正确':'✗ 部分错误';
+    } else if (q.type==='hots') {
+      correctLabel = '开放作答'; userLabel = r?.userText?'已提交 ✓':'— 未提交';
+    }
+    const iconClass = isOpen ? 'aq-open' : isCorrect ? 'aq-correct' : 'aq-wrong';
+    const iconChar = isOpen ? '💭' : isCorrect ? '✓' : '✗';
+    reviewHtml += `<div class="analytics-q-row">
+      <div class="analytics-q-icon ${iconClass}">${iconChar}</div>
+      <div class="analytics-q-body">
+        <div class="analytics-q-num">Q${i+1} · ${typeLabels[q.type]||q.type}</div>
+        <div class="analytics-q-stem">${stemText}</div>
+        <div class="analytics-q-ans">
+          <span class="aq-tag aq-right-tag">✓ ${correctLabel}</span>
+          <span class="aq-tag aq-user-tag ${isCorrect?'':'aq-wrong-tag'}">你的答案: ${userLabel}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  // ─ Section 2: Type-based strength bars
+  let strengthHtml = '';
+  Object.entries(typeStats).forEach(([type, stat]) => {
+    const pctT = Math.round(stat.correct/stat.total*100);
+    strengthHtml += `<div class="strength-bar">
+      <span class="strength-label">${typeLabels[type]||type}</span>
+      <div class="strength-track"><div class="strength-fill-${pctT>=60?'correct':'wrong'}" style="width:${pctT}%"></div></div>
+      <span style="font-size:12px;font-weight:700;color:${pctT>=60?'var(--correct)':'var(--wrong)'};min-width:36px">${pctT}%</span>
+    </div>`;
+  });
+
+  // ─ Section 3: Insight text
+  const strongTypes = Object.entries(typeStats).filter(([,s])=>s.correct/s.total>=0.7).map(([t])=>typeLabels[t]||t);
+  const weakTypes   = Object.entries(typeStats).filter(([,s])=>s.correct/s.total<0.5).map(([t])=>typeLabels[t]||t);
+  const studentLabel = studentName ? `<strong>${studentName}</strong>` : '你';
+  let insightText = `${studentLabel} 本次在 <strong>${lesson.num} · ${lesson.cn}</strong>（${tierNames[selectedTier]}）中得了 <strong>${correctCount}/${total}（${pct}%）</strong> 分。`;
+  if (strongTypes.length) insightText += ` 强项：${strongTypes.join('、')}。`;
+  if (weakTypes.length)   insightText += ` 需加强：<strong style="color:var(--wrong)">${weakTypes.join('、')}</strong>。建议重点复习错误题目，并完成下方的补弱练习。`;
+  else insightText += ' 整体表现良好，继续保持！';
+
+  // ─ Section 4: Remedial questions for wrong answers
+  let remedialHtml = '';
+  if (wrongQs.length > 0) {
+    const remedials = wrongQs.slice(0,4); // max 4 remedial Qs
+    remedials.forEach(({q, i}, ri) => {
+      if (q.type === 'mc' || q.type === 'reading') {
+        const dc = q._choices||q.choices; const da = (q._ans!==undefined)?q._ans:q.ans;
+        const stemText = q.stem.replace(/<[^>]*>/g,'');
+        remedialHtml += `<div class="remedial-q" id="rq${ri}">
+          <div class="remedial-q-label">补弱 Q${ri+1} · 重练错题 Retry Wrong Answer — ${typeLabels[q.type]}</div>
+          <div class="remedial-q-stem">${stemText}</div>
+          <div class="remedial-choices">
+            ${dc.map((c,ci) => `<button class="remedial-choice" id="rqc${ri}_${ci}" onclick="checkRemedial(${ri},${ci},${da})">${['A','B','C','D'][ci]}. ${c}</button>`).join('')}
+          </div>
+        </div>`;
+      } else if (q.type === 'fill') {
+        const stemText = q.stem.replace(/<[^>]*>/g,'');
+        remedialHtml += `<div class="remedial-q" id="rq${ri}">
+          <div class="remedial-q-label">补弱 Q${ri+1} · 重练错题 Retry Wrong Answer — Fill-in 填空</div>
+          <div class="remedial-q-stem">${stemText}</div>
+          <div style="display:flex;gap:8px;flex-direction:column">
+            <input class="fill-input" id="rqinput${ri}" placeholder="Write your answer · 填写答案" style="font-size:16px;padding:11px 14px;" onkeydown="if(event.key==='Enter')checkRemedialFill(${ri})">
+            <button class="submit-btn" onclick="checkRemedialFill(${ri})">提交 Submit</button>
+          </div>
+          <div class="feedback" id="rqfb${ri}" style="margin-top:8px;"></div>
+        </div>`;
+      }
+    });
+  } else {
+    remedialHtml = `<p style="color:var(--correct);font-weight:600;font-size:15px;text-align:center;padding:1rem;">🎉 全部答对，无需补弱练习！All answers correct — no remedial needed!</p>`;
+  }
+
+  panel.innerHTML = `
+    <div class="analytics-section">
+      <div class="analytics-section-title">📋 学情总览 · Learning Analysis</div>
+      <p class="analytics-insight" style="margin-bottom:1rem;">${insightText}</p>
+      ${strengthHtml}
+    </div>
+    <div class="analytics-section">
+      <div class="analytics-section-title">📝 逐题回顾 · Question-by-Question Review</div>
+      ${reviewHtml}
+    </div>
+    <div class="analytics-section">
+      <div class="analytics-section-title">🔧 补弱练习 · Remedial Practice</div>
+      ${remedialHtml}
+    </div>`;
+}
+
+function checkRemedial(ri, chosen, correct) {
+  const btns = document.querySelectorAll(`[id^="rqc${ri}_"]`);
+  btns.forEach(b => b.disabled = true);
+  btns.forEach((b,ci) => {
+    if (ci === correct) b.classList.add('rc-correct');
+    else if (ci === chosen && chosen !== correct) b.classList.add('rc-wrong');
+  });
+  playSound(chosen === correct ? 'correct' : 'wrong');
+}
+
+function checkRemedialFill(ri) {
+  const wrongQ = currentQs.filter(q => { const r = responses[currentQs.indexOf(q)]; return r&&!r.correct; })[ri];
+  if (!wrongQ) return;
+  const val = document.getElementById(`rqinput${ri}`)?.value.trim() || '';
+  const correct = wrongQ.ans.some(a => val.toLowerCase() === a.toLowerCase());
+  const fb = document.getElementById(`rqfb${ri}`);
+  if (fb) { fb.className='feedback show '+(correct?'ok':'bad'); fb.textContent = correct ? '✓ 正确！Correct!' : `✗ 正确答案: ${wrongQ.ans[0]}`; }
+  document.getElementById(`rqinput${ri}`).disabled = true;
+  playSound(correct ? 'correct' : 'wrong');
+}
+
+function downloadRemedial() {
+  const lesson = LESSONS[selectedLesson];
+  const tierNames = ['Tier 1 · 迈向掌握','Tier 2 · 达到掌握','Tier 3 · 深度掌握'];
+  let txt = `跨越丝路 · 补弱练习 Remedial Practice\n`;
+  txt += `${'='.repeat(50)}\n`;
+  txt += `学生 Student: ${studentName||'—'}  班级 Class: ${studentClass||'—'}  学校: ${studentSchool||'—'}\n`;
+  txt += `课时 Lesson: ${lesson.num} · ${lesson.cn}  |  Tier: ${tierNames[selectedTier]}\n`;
+  txt += `日期 Date: ${new Date().toLocaleString()}\n`;
+  txt += `${'='.repeat(50)}\n\n`;
+  txt += `以下是你做错的题目，请再次练习：\nThe following questions were answered incorrectly. Please retry:\n\n`;
+  let wrongCount = 0;
+  currentQs.forEach((q, i) => {
+    const r = responses[i];
+    if (!r || r.correct) return;
+    wrongCount++;
+    const stem = q.stem.replace(/<[^>]*>/g,'');
+    txt += `补弱Q${wrongCount} [${q.type}]\n问题: ${stem}\n`;
+    if (q.type==='mc'||q.type==='reading') {
+      const dc=q._choices||q.choices; const da=(q._ans!==undefined)?q._ans:q.ans;
+      ['A','B','C','D'].forEach((k,ci)=>{ if(dc[ci]) txt+=`  ${k}. ${dc[ci]}\n`; });
+      txt += `正确答案: ${['A','B','C','D'][da]}. ${dc[da]}\n`;
+      txt += `你的答案: ${['A','B','C','D'][r.userIdx]}. ${r.userLabel} ✗\n`;
+    } else if (q.type==='fill') {
+      txt += `正确答案: ${q.ans[0]}\n你的答案: ${r.userText||'—'} ✗\n`;
+    } else if (q.type==='match') {
+      txt += `正确配对: ${q.left.map((l,j)=>`${l}→${q.right[q.pairs[j][1]]}`).join(' | ')}\n`;
+    }
+    txt += '\n';
+  });
+  if (wrongCount === 0) txt += '🎉 全部正确！No remedial questions needed.\n';
+  const blob = new Blob([txt], { type:'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`补弱_${studentName||'student'}_${lesson.id}_Tier${selectedTier+1}.txt`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STUDENT SURVEY
+// ══════════════════════════════════════════════════════════════════
+const surveyData = {};
+
+function toggleSurveyBody() {
+  const body = document.getElementById('surveyBody');
+  const arrow = document.getElementById('surveyArrow');
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+
+function selectSingle(qId, el) {
+  document.querySelectorAll(`#${qId} .survey-option`).forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  surveyData[qId] = el.textContent.trim();
+}
+
+function selectScale(qId, val) {
+  document.querySelectorAll(`#${qId} .survey-scale-btn`).forEach((b,i) => b.classList.toggle('selected', i+1===val));
+  surveyData[qId] = val;
+}
+
+function submitStudentSurvey() {
+  const required = ['sq1','sq2','sq3','sq4','sq5','sq6'];
+  const missing = required.filter(k => !surveyData[k]);
+  if (missing.length) {
+    const firstEl = document.getElementById(missing[0]);
+    firstEl.scrollIntoView({ behavior:'smooth', block:'center' });
+    firstEl.style.outline = '2px solid var(--wrong)';
+    setTimeout(()=>{ firstEl.style.outline=''; }, 1800);
+    alert('请完成所有必填项（带 * 号）后再提交。\nPlease answer all required questions (*) before submitting.');
+    return;
+  }
+  const suggestions = document.getElementById('survey_suggestions')?.value?.trim() || '';
+  const payload = {
+    type: '学生问卷 Student Survey',
+    student: studentName, class: studentClass, school: studentSchool,
+    lesson: LESSONS[selectedLesson]?.num + ' ' + LESSONS[selectedLesson]?.cn,
+    tier: ['Tier1','Tier2','Tier3'][selectedTier],
+    score: `${score}/${currentQs.length}`,
+    q1_overall: surveyData['sq1'],
+    q2_targeted: surveyData['sq2'],
+    q3_hsk_help: surveyData['sq3'],
+    q4_key_points: surveyData['sq4'],
+    q5_least_fav: surveyData['sq5'],
+    q6_most_fav: surveyData['sq6'],
+    suggestions: suggestions || '（无）',
+    submitted_at: new Date().toLocaleString()
+  };
+  const btn = document.querySelector('.survey-submit-btn');
+  btn.disabled = true; btn.textContent = '提交中… Submitting…';
+
+  // ──────────────────────────────────────────────────────────────
+  // Google Apps Script Web App — FREE, UNLIMITED submissions
+  // HOW TO SET UP (one-time, takes 5 minutes):
+  // 1. Go to https://sheets.google.com → create a new sheet
+  //    Name columns in Row 1: timestamp | type | student | class |
+  //    school | lesson | tier | score | q1 | q2 | q3 | q4 | q5 | q6 | suggestions
+  // 2. In the sheet: Extensions → Apps Script → paste this code:
+  //    function doPost(e) {
+  //      var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  //      var d = JSON.parse(e.postData.contents);
+  //      sheet.appendRow([new Date(),d.type,d.student,d.class,d.school,
+  //        d.lesson,d.tier,d.score,d.q1_overall,d.q2_targeted,d.q3_hsk_help,
+  //        d.q4_key_points,d.q5_least_fav,d.q6_most_fav,d.suggestions]);
+  //      return ContentService.createTextOutput('ok');
+  //    }
+  // 3. Deploy → New deployment → Web app
+  //    Execute as: Me | Who has access: Anyone
+  //    Copy the Web App URL and paste it below replacing PASTE_YOUR_URL_HERE
+  // ──────────────────────────────────────────────────────────────
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby9odViSPuKM6OQSYQa3VrhsLf0EUMHVo-y1B_89yhqpV-1BwFFf1v-aS6P2r3BfLZWPA/exec';
+
+  if (APPS_SCRIPT_URL === 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
+    // Fallback: save to localStorage so data is never lost even before setup
+    try {
+      const existing = JSON.parse(localStorage.getItem('surveyResponses') || '[]');
+      existing.push(payload);
+      localStorage.setItem('surveyResponses', JSON.stringify(existing));
+    } catch(e) {}
+    document.getElementById('surveyForm_submit').style.display = 'none';
+    document.getElementById('surveyThanks').style.display = 'block';
+    document.getElementById('surveyThanks').innerHTML =
+      '🎉 感谢你的反馈！<br><span style="font-size:12px;color:var(--muted);font-family:DM Sans,sans-serif;">（老师尚未配置收集服务，已暂存于本设备。Teacher has not yet linked Google Sheets — response saved locally.）</span>';
+    return;
+  }
+
+  // Send to Google Sheets via Apps Script (no-cors mode required)
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(() => {
+    document.getElementById('surveyForm_submit').style.display = 'none';
+    document.getElementById('surveyThanks').style.display = 'block';
+  }).catch(() => {
+    // Even on network error, save locally as backup
+    try {
+      const existing = JSON.parse(localStorage.getItem('surveyResponses') || '[]');
+      existing.push(payload);
+      localStorage.setItem('surveyResponses', JSON.stringify(existing));
+    } catch(e) {}
+    btn.disabled = false; btn.textContent = '提交反馈 Submit Feedback 📤';
+    alert('网络错误，请稍后再试。Network error — please try again later.');
+  });
+}
+
+// Ensure DOM is ready before building lesson grid
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', buildSetup);
+} else {
+  buildSetup();
+}
+</script>
+<!-- ─── FEEDBACK SECTION ─── -->
+<style>
+.feedback-section {
+  max-width: 780px;
+  margin: 2.5rem auto 0;
+  padding: 0 1.5rem 3rem;
+}
+.feedback-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 2rem 2rem 1.75rem;
+}
+.feedback-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0.5rem;
+}
+.feedback-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d4622a 0%, #c9a227 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.feedback-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.feedback-title span {
+  font-family: 'Noto Serif SC', serif;
+}
+.feedback-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.feedback-desc {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 1.25rem;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  border-left: 3px solid var(--t1);
+}
+.feedback-desc strong {
+  color: var(--text);
+}
+.feedback-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+@media (max-width: 520px) {
+  .feedback-form-row { grid-template-columns: 1fr; }
+}
+.feedback-input, .feedback-textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s, background .15s;
+}
+.feedback-input:focus, .feedback-textarea:focus {
+  border-color: #999;
+  background: var(--card);
+}
+.feedback-textarea {
+  resize: vertical;
+  min-height: 100px;
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+.feedback-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.feedback-contact-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.feedback-contact-info a {
+  color: var(--t1);
+  font-weight: 600;
+  text-decoration: none;
+}
+.feedback-contact-info a:hover {
+  text-decoration: underline;
+}
+.feedback-submit {
+  padding: 11px 28px;
+  background: var(--text);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: opacity .15s;
+  white-space: nowrap;
+}
+.feedback-submit:hover { opacity: .85; }
+.feedback-thanks {
+  display: none;
+  text-align: center;
+  padding: 1.5rem 0 0.5rem;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--correct);
+  font-family: 'Noto Serif SC', serif;
+}
+.feedback-thanks span {
+  display: block;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.feedback-divider {
+  border: none;
+  border-top: 1.5px solid var(--border);
+  margin: 1.5rem 0 1.5rem;
+}
+</style>
+
+<script>
+function submitFeedback() {
+  var name = document.getElementById('fb_name').value.trim();
+  var lesson = document.getElementById('fb_lesson').value.trim();
+  var msg = document.getElementById('fb_msg').value.trim();
+  if (!msg) {
+    document.getElementById('fb_msg').focus();
+    document.getElementById('fb_msg').style.borderColor = 'var(--wrong)';
+    setTimeout(function(){ document.getElementById('fb_msg').style.borderColor = ''; }, 1500);
+    return;
+  }
+  var btn = document.querySelector('.feedback-submit');
+  btn.disabled = true;
+  btn.textContent = '发送中… Sending…';
+  fetch('https://formspree.io/f/mqenoyyz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      name: name || '（未填写）',
+      lesson: lesson || '（未填写）',
+      message: msg
+    })
+  })
+  .then(function(res) {
+    if (res.ok) {
+      document.getElementById('feedbackForm').style.display = 'none';
+      document.getElementById('feedbackThanks').style.display = 'block';
+    } else {
+      btn.disabled = false;
+      btn.textContent = '提交反馈 Submit';
+      alert('发送失败，请直接发邮件至 Sun.Hao@moe.sch.ae');
+    }
+  })
+  .catch(function() {
+    btn.disabled = false;
+    btn.textContent = '提交反馈 Submit';
+    alert('网络错误，请直接发邮件至 Sun.Hao@moe.sch.ae');
+  });
+}
+</script>
+</body>
+</html>
